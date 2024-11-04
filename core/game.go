@@ -2,7 +2,6 @@ package core
 
 import (
 	"fmt"
-	"image/color"
 	"io/fs"
 
 	"github.com/hajimehoshi/ebiten/v2"
@@ -18,7 +17,11 @@ const (
 	LAYOUT_WIDTH  = 320
 	LAYOUT_HEIGHT = 240
 
+	WORLD_WIDTH  = 20
+	WORLD_HEIGHT = 20
+
 	TEST_CHARACTER_SPRITESHEET = "assets/16x16-RPG-characters/sprites/old-style/02-bard.png"
+    TEST_TILESET = "assets/tiles0.png"
 )
 
 const (
@@ -29,63 +32,87 @@ const (
 )
 
 type Game struct {
-	assets  AssetManager
-	world   World
-	counter int
-	input   InputManager
+	assets AssetManager
+	world  WorldManager
+	input  InputManager
+	time   TimeManager
+	audio  AudioManager
+	save   SaveManager
+	window WindowManager
+	debug  DebugManager
 }
 
 func (g *Game) init() error {
-	g.world = World{
-		player: Actor{
-			sprites: &Spritesheet{
-				sprite_width:  TILE_SIZE,
-				sprite_height: TILE_SIZE,
-				image:         g.assets.PNG(TEST_CHARACTER_SPRITESHEET),
+	/*	g.world = World{
+			player: Entity{
+				sprites: &Spritesheet{
+					sprite_width:  TILE_SIZE,
+					sprite_height: TILE_SIZE,
+					image:         g.assets.PNG(TEST_CHARACTER_SPRITESHEET),
+				},
 			},
-		},
+		}
+	*/
+	player_spritesheet := &Spritesheet{
+		sprite_width:  TILE_SIZE,
+		sprite_height: TILE_SIZE,
+		image:         g.assets.PNG(TEST_CHARACTER_SPRITESHEET),
 	}
+    tile_spritesheet := &Spritesheet {
+        sprite_width: TILE_SIZE,
+        sprite_height: TILE_SIZE,
+        image: g.assets.PNG(TEST_TILESET),
+    }
+	player := NewEntity(0, 0, player_spritesheet)
+    tile := Tile {
+        kind: 0,
+        sprites: tile_spritesheet,
+        variant_x: 1,
+        variant_y: 0,
+    }
+	g.world.entities.Add(&player)
+    g.world.tiles.Fill(tile, NewRect(0, 0, 4, 4))
+    g.world.tiles.Refresh()
 	return nil
 }
 
 func (g *Game) Update() error {
-	g.counter++
+	g.time.Update()
 	g.input.Update()
+	g.world.Update(&g.time)
 
-	if g.input.IsPressed(ebiten.KeyA) {
-		g.world.player.Walk(LEFT)
-	}
-	if g.input.IsPressed(ebiten.KeyD) {
-		g.world.player.Walk(RIGHT)
-	}
-	if g.input.IsPressed(ebiten.KeyS) {
-		g.world.player.Walk(DOWN)
-	}
-	if g.input.IsPressed(ebiten.KeyW) {
-		g.world.player.Walk(UP)
-	}
+	player := g.world.entities.Get(0)
 
-	if g.input.IsPressingAnything() && g.world.player.state.walking == 0 {
-		g.world.player.state.walking = 1
-	} else if !g.input.IsPressingAnything() {
-		g.world.player.state.walking = 0
+	if g.input.Controlling(DIRECTION_LEFT) {
+		player.Walk(LEFT)
+	}
+	if g.input.Controlling(DIRECTION_RIGHT) {
+		player.Walk(RIGHT)
+	}
+	if g.input.Controlling(DIRECTION_DOWN) {
+		player.Walk(DOWN)
+	}
+	if g.input.Controlling(DIRECTION_UP) {
+		player.Walk(UP)
 	}
 
-	g.world.player.Update()
-	if g.counter%20 == 0 {
-		g.world.player.UpdateAnimation()
+	if g.input.Controlling(ANYTHING) && player.state.walking == 0 {
+		player.state.walking = 1
+	} else if g.input.Controlling(NOTHING) {
+		player.state.walking = 0
+	}
+
+	if g.time.framesPassed%20 == 0 {
+		player.UpdateAnimation()
 	}
 
 	return nil
 }
 
 func (g *Game) Draw(screen *ebiten.Image) {
-	screen.Fill(color.White)
-	sprite := g.world.player.Sprite()
-	op := &ebiten.DrawImageOptions{}
-	op.GeoM.Translate(g.world.player.x, g.world.player.y)
-	screen.DrawImage(sprite, op)
-	ebitenutil.DebugPrint(screen, fmt.Sprintf("FPS: %.02f", ebiten.ActualFPS()))
+	g.window.RenderTo(screen)
+	g.world.Draw(&g.window)
+	ebitenutil.DebugPrint(screen, fmt.Sprintf("FPS: %.01f", ebiten.ActualFPS()))
 }
 
 func (g *Game) Layout(outsideWidth, outsideHeight int) (screenWidth, screenHeight int) {
@@ -93,26 +120,15 @@ func (g *Game) Layout(outsideWidth, outsideHeight int) (screenWidth, screenHeigh
 }
 
 func NewGame(assets fs.FS) Game {
-	/* return Game {
-			world: World {
-	            player: Actor{
-				x: 0,
-				y: 0,
-	                sprites: Spritesheet {
-	                    sprite_width: TILE_SIZE,
-	                    sprite_height: TILE_SIZE,
-	                    offset_x: 0,
-	                    offset_y: 0,
-	                    image: spritesheet,
-	                },
-			},
-	            tiles: make([]Tile, MAX_MAP_SIZE_X*MAX_MAP_SIZE_Y),
-	        },
-			keyBuffer: make(map[ebiten.Key]bool),
-	    }*/
 	g := Game{
 		assets: NewAssetManager(assets),
+		world:  NewWorldManager(WORLD_WIDTH, WORLD_HEIGHT),
 		input:  NewInputManager(),
+		time:   NewTimeManager(),
+		audio:  NewAudioManager(),
+		save:   NewSaveManager(),
+		window: NewWindowManager(1),
+		debug:  NewDebugManager(),
 	}
 	err := g.init()
 	if err != nil {

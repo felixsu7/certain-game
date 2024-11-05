@@ -34,7 +34,8 @@ func NewEntity(x, y float64, sprites *Spritesheet) Entity {
 }
 
 func (e Entity) Draw(w *WindowManager) {
-	w.DrawImage(e.Sprite(), e.x-float64(e.sprites.sprite_width)/2, e.y-float64(e.sprites.sprite_height)/2)
+	//w.DrawImage(e.Sprite(), e.x-float64(e.sprites.sprite_width)/2, e.y-float64(e.sprites.sprite_height)/2)
+	w.DrawImage(e.Sprite(), e.x, e.y)
 }
 
 func (e *Entity) Update() {

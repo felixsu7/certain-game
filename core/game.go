@@ -21,7 +21,11 @@ const (
 	WORLD_HEIGHT = 20
 
 	TEST_CHARACTER_SPRITESHEET = "assets/16x16-RPG-characters/sprites/old-style/02-bard.png"
-    TEST_TILESET = "assets/tiles0.png"
+	TEST_TILESET               = "assets/tiles0.png"
+)
+
+var (
+	TEST_RECT = NewRect(-10, -15, 25, 40)
 )
 
 const (
@@ -58,21 +62,25 @@ func (g *Game) init() error {
 		sprite_height: TILE_SIZE,
 		image:         g.assets.PNG(TEST_CHARACTER_SPRITESHEET),
 	}
-    tile_spritesheet := &Spritesheet {
-        sprite_width: TILE_SIZE,
-        sprite_height: TILE_SIZE,
-        image: g.assets.PNG(TEST_TILESET),
-    }
+	tile_spritesheet := &Spritesheet{
+		sprite_width:  TILE_SIZE,
+		sprite_height: TILE_SIZE,
+		image:         g.assets.PNG(TEST_TILESET),
+	}
 	player := NewEntity(0, 0, player_spritesheet)
-    tile := Tile {
-        kind: 0,
-        sprites: tile_spritesheet,
-        variant_x: 1,
-        variant_y: 0,
-    }
+	tile := Tile{
+		kind:      0,
+		sprites:   tile_spritesheet,
+		variant_x: 1,
+		variant_y: 0,
+	}
 	g.world.entities.Add(&player)
-    g.world.tiles.Fill(tile, NewRect(0, 0, 4, 4))
-    g.world.tiles.Refresh()
+	g.world.tiles.Fill(tile, TEST_RECT)
+	g.world.tiles.Set(&Tile{
+		sprites:   tile_spritesheet,
+		variant_x: 3,
+		variant_y: 1,
+	}, 0, 0)
 	return nil
 }
 
@@ -96,6 +104,8 @@ func (g *Game) Update() error {
 		player.Walk(UP)
 	}
 
+	g.window.PositionCamera(player.x, player.y)
+
 	if g.input.Controlling(ANYTHING) && player.state.walking == 0 {
 		player.state.walking = 1
 	} else if g.input.Controlling(NOTHING) {
@@ -111,6 +121,7 @@ func (g *Game) Update() error {
 
 func (g *Game) Draw(screen *ebiten.Image) {
 	g.window.RenderTo(screen)
+	g.world.tiles.RefreshCache(&g.window)
 	g.world.Draw(&g.window)
 	ebitenutil.DebugPrint(screen, fmt.Sprintf("FPS: %.01f", ebiten.ActualFPS()))
 }
@@ -122,7 +133,7 @@ func (g *Game) Layout(outsideWidth, outsideHeight int) (screenWidth, screenHeigh
 func NewGame(assets fs.FS) Game {
 	g := Game{
 		assets: NewAssetManager(assets),
-		world:  NewWorldManager(WORLD_WIDTH, WORLD_HEIGHT),
+		world:  NewWorldManager(TEST_RECT),
 		input:  NewInputManager(),
 		time:   NewTimeManager(),
 		audio:  NewAudioManager(),

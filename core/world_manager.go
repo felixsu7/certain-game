@@ -7,11 +7,12 @@ type WorldManager struct {
 	entities     EntityManager
 }
 
-func NewWorldManager(width, height int) WorldManager {
+func NewWorldManager(r Rect) WorldManager {
+	t := NewTileManager(r, TILE_SIZE, TILE_SIZE)
 	w := WorldManager{
-		world_width:  width,
-		world_height: height,
-		tiles:        NewTileManager(width, height),
+		world_width:  t.width,
+		world_height: t.height,
+		tiles:        t,
 		entities:     NewEntityManager(),
 	}
 

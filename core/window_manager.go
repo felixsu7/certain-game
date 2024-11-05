@@ -22,7 +22,7 @@ func (w *WindowManager) RenderTo(dest *ebiten.Image) {
 	w.renderDest = dest
 	new_window_width := float64(dest.Bounds().Dx())
 	new_window_height := float64(dest.Bounds().Dy())
-    w.window_width, w.window_height = new_window_width, new_window_height
+	w.window_width, w.window_height = new_window_width, new_window_height
 
 	if new_window_width != w.window_width || new_window_height != w.window_height {
 		return
@@ -35,10 +35,15 @@ func (w *WindowManager) RenderTo(dest *ebiten.Image) {
 	w.layers = layers
 }
 
+func (w *WindowManager) PositionCamera(x, y float64) {
+	w.camera_x = x
+	w.camera_y = y
+}
+
 func (w *WindowManager) DrawImage(image *ebiten.Image, x, y float64) {
 	op := &ebiten.DrawImageOptions{}
 	op.GeoM.Translate(w.window_width/2, w.window_height/2)
-	op.GeoM.Translate(w.camera_x, w.camera_y)
+	op.GeoM.Translate(-w.camera_x, -w.camera_y)
 	op.GeoM.Translate(x, y)
 	w.renderDest.DrawImage(image, op)
 }

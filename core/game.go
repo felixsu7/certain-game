@@ -14,7 +14,7 @@ const (
 	MAX_MAP_SIZE_X = 20
 	MAX_MAP_SIZE_Y = 15
 
-	LAYOUT_WIDTH  = 320
+	LAYOUT_WIDTH  = 360
 	LAYOUT_HEIGHT = 240
 
 	WORLD_WIDTH  = 20
@@ -25,7 +25,10 @@ const (
 )
 
 var (
-	TEST_RECT = NewRect(-10, -15, 25, 40)
+	TEST_RECT = NewRect(-20, -15, 25, 40)
+
+	player_i    = 0
+	camera_lock = true
 )
 
 const (
@@ -57,30 +60,8 @@ func (g *Game) init() error {
 			},
 		}
 	*/
-	player_spritesheet := &Spritesheet{
-		sprite_width:  TILE_SIZE,
-		sprite_height: TILE_SIZE,
-		image:         g.assets.PNG(TEST_CHARACTER_SPRITESHEET),
-	}
-	tile_spritesheet := &Spritesheet{
-		sprite_width:  TILE_SIZE,
-		sprite_height: TILE_SIZE,
-		image:         g.assets.PNG(TEST_TILESET),
-	}
-	player := NewEntity(0, 0, player_spritesheet)
-	tile := Tile{
-		kind:      0,
-		sprites:   tile_spritesheet,
-		variant_x: 1,
-		variant_y: 0,
-	}
-	g.world.entities.Add(&player)
-	g.world.tiles.Fill(tile, TEST_RECT)
-	g.world.tiles.Set(&Tile{
-		sprites:   tile_spritesheet,
-		variant_x: 3,
-		variant_y: 1,
-	}, 0, 0)
+	g.world.Init(&g.assets)
+	g.world.tiles.Refresh(&g.window)
 	return nil
 }
 
@@ -89,7 +70,21 @@ func (g *Game) Update() error {
 	g.input.Update()
 	g.world.Update(&g.time)
 
-	player := g.world.entities.Get(0)
+	if g.input.JustControlled(BUTTON_X) {
+		player_i--
+	}
+	if g.input.JustControlled(BUTTON_Y) {
+		player_i++
+	}
+	if g.input.JustControlled(BUTTON_Z) {
+		if camera_lock {
+			camera_lock = false
+		} else {
+			camera_lock = true
+		}
+	}
+
+	player := g.world.entities.Get(IntClamp(player_i, 0, 3))
 
 	if g.input.Controlling(DIRECTION_LEFT) {
 		player.Walk(LEFT)
@@ -104,7 +99,12 @@ func (g *Game) Update() error {
 		player.Walk(UP)
 	}
 
-	g.window.PositionCamera(player.x, player.y)
+	if player.x != g.window.camera_x || player.y != g.window.camera_y {
+		if camera_lock {
+			g.window.PositionCamera(player.x, player.y)
+		}
+		g.world.tiles.Refresh(&g.window)
+	}
 
 	if g.input.Controlling(ANYTHING) && player.state.walking == 0 {
 		player.state.walking = 1
@@ -121,7 +121,6 @@ func (g *Game) Update() error {
 
 func (g *Game) Draw(screen *ebiten.Image) {
 	g.window.RenderTo(screen)
-	g.world.tiles.RefreshCache(&g.window)
 	g.world.Draw(&g.window)
 	ebitenutil.DebugPrint(screen, fmt.Sprintf("FPS: %.01f", ebiten.ActualFPS()))
 }

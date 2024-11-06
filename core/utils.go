@@ -16,11 +16,8 @@ func NewRect(x1, y1, x2, y2 float64) Rect {
 	}
 }
 
-func (a Rect) Collides(b Rect) bool {
-	return a.x < b.x+b.w &&
-		a.x+a.w > b.x &&
-		a.y < b.y+b.h &&
-		a.y+a.h > b.y
+func (a Rect) Inside(b Rect) bool {
+	return ((b.x + b.w) < (a.x + a.w)) && ((b.x) > (a.x)) && ((b.y) > (a.y)) && ((b.y + b.h) < (a.y + a.h))
 }
 
 func (r Rect) AsInts() (int, int, int, int) {
@@ -44,7 +41,7 @@ func IntAbs(v int) int {
 	return v
 }
 
-func (r Rect) Inside(x, y float64) bool {
+func (r Rect) old_inside(x, y float64) bool {
 	return (x > r.x) && (r.w > x) && (y > r.y) && (r.h > y)
 }
 

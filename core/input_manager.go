@@ -41,26 +41,38 @@ func (i *InputManager) Update() {
 	i.keyBuffer = newKeyBuffer
 }
 
-func (i InputManager) Controlling(control int) bool {
+func (i InputManager) Map(control int) int {
 	// TODO: make it mobile friendly
+	switch control {
+	case DIRECTION_LEFT:
+		return i.keyBuffer[ebiten.KeyA]
+	case DIRECTION_RIGHT:
+		return i.keyBuffer[ebiten.KeyD]
+	case DIRECTION_DOWN:
+		return i.keyBuffer[ebiten.KeyS]
+	case DIRECTION_UP:
+		return i.keyBuffer[ebiten.KeyW]
+	case BUTTON_X:
+		return i.keyBuffer[ebiten.KeyQ]
+	case BUTTON_Y:
+		return i.keyBuffer[ebiten.KeyE]
+	case BUTTON_Z:
+		return i.keyBuffer[ebiten.KeyR]
+	}
+	return -1 // TODO
+}
+
+func (i InputManager) Controlling(control int) bool {
 	switch control {
 	case NOTHING:
 		return len(i.keyBuffer) == 0
 	case ANYTHING:
 		return len(i.keyBuffer) != 0
-	case DIRECTION_LEFT:
-		return i.keyBuffer[ebiten.KeyA] != 0
-	case DIRECTION_RIGHT:
-		return i.keyBuffer[ebiten.KeyD] != 0
-	case DIRECTION_DOWN:
-		return i.keyBuffer[ebiten.KeyS] != 0
-	case DIRECTION_UP:
-		return i.keyBuffer[ebiten.KeyW] != 0
 	}
-
-	return false
+	return i.Map(control) != 0
 }
 
-func (i *InputManager) isJustPressed(key ebiten.Key) bool {
-	return i.keyBuffer[key] == 1
+func (i *InputManager) JustControlled(control int) bool {
+	// TODO: make it buffered, it is unreliable atm
+	return i.Map(control) == 1
 }

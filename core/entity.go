@@ -82,14 +82,15 @@ func (e Entity) Sprite() *ebiten.Image {
 	}
 
 	switch e.state.direction {
+	// TODO: make flexible variant
 	case LEFT:
-		return e.sprites.SpriteXY(7+walking, 1)
+		return e.sprites.SpriteXY(1+walking, 1)
 	case RIGHT:
-		return e.sprites.SpriteXY(7+walking, 2)
+		return e.sprites.SpriteXY(1+walking, 2)
 	case DOWN:
-		return e.sprites.SpriteXY(7+walking, 0)
+		return e.sprites.SpriteXY(1+walking, 0)
 	case UP:
-		return e.sprites.SpriteXY(7+walking, 3)
+		return e.sprites.SpriteXY(1+walking, 3)
 	}
 	return nil
 }

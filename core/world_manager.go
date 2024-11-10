@@ -39,7 +39,10 @@ func (w *WorldManager) Update(g *Game) {
 	w.entities.Update(g)
 }
 
-func (w WorldManager) Draw(window *WindowManager) {
+func (w *WorldManager) Draw(window *WindowManager) {
+	if window.first_draw {
+		w.tiles.remakeTexture(window)
+	}
 	w.tiles.Draw(window)
 	w.entities.Draw(window)
 }

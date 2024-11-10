@@ -10,7 +10,7 @@ func NewGenerationManager() GenerationManager {
 func (g *GenerationManager) GenerateTiles(t *TileManager, a *AssetManager) {
 	for i, _ := range t.storage {
 		tile_x, tile_y := t.To2DIndex(i)
-		t.Set(&DefaultTile{
+		t.Set(&Tile{
 			kind: 1,
 		}, tile_x, tile_y)
 	}
@@ -23,7 +23,7 @@ func (g *GenerationManager) GenerateEntities(e *EntityManager, a *AssetManager) 
 		image:         a.Image(TEST_CHARACTER_SPRITESHEET),
 	}
 
-	player1 := &DefaultEntity{
+	player1 := &Entity{
 		x:           0,
 		spritesheet: player1_spritesheet,
 		state:       EntityState{},
@@ -38,7 +38,7 @@ func (g *GenerationManager) GenerateEntities(e *EntityManager, a *AssetManager) 
 		image:         a.Image(TEST_CHARACTER_SPRITESHEET),
 	}
 
-	player2 := &DefaultEntity{
+	player2 := &Entity{
 		x:           16,
 		spritesheet: player2_spritesheet,
 		state:       EntityState{},
@@ -54,7 +54,7 @@ func (g *GenerationManager) GenerateEntities(e *EntityManager, a *AssetManager) 
 		image:         a.Image(TEST_CHARACTER_SPRITESHEET),
 	}
 
-	player3 := &DefaultEntity{
+	player3 := &Entity{
 		x:           32,
 		spritesheet: player3_spritesheet,
 		state:       EntityState{},
@@ -70,7 +70,7 @@ func (g *GenerationManager) GenerateEntities(e *EntityManager, a *AssetManager) 
 		image:         a.Image(TEST_CHARACTER_SPRITESHEET),
 	}
 
-	player4 := &DefaultEntity{
+	player4 := &Entity{
 		x:           48,
 		spritesheet: player4_spritesheet,
 		state:       EntityState{},

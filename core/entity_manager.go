@@ -1,17 +1,17 @@
 package core
 
 type EntityManager struct {
-	storage map[int]Entity
+	storage map[int]*Entity
 	counter int
 }
 
 func NewEntityManager() EntityManager {
 	return EntityManager{
-		storage: make(map[int]Entity),
+		storage: make(map[int]*Entity),
 	}
 }
 
-func (em *EntityManager) Add(e Entity) int {
+func (em *EntityManager) Add(e *Entity) int {
 	if _, exists := em.storage[em.counter]; exists {
 		em.counter = len(em.storage)
 	}
@@ -20,11 +20,11 @@ func (em *EntityManager) Add(e Entity) int {
 	return em.counter - 1
 }
 
-func (em *EntityManager) Set(e Entity, id int) {
+func (em *EntityManager) Set(e *Entity, id int) {
 	em.storage[id] = e
 }
 
-func (em *EntityManager) Get(id int) Entity {
+func (em *EntityManager) Get(id int) *Entity {
 	return em.storage[id]
 }
 

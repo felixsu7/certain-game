@@ -13,57 +13,34 @@ const (
 
 	DEFAULT_LAYER_AMOUNT = 2
 
-	TILE_LAYER   = 0
-	ENTITY_LAYER = 1
-
 	WINDOW_HEIGHT = 240.0
 )
 
 type WindowManager struct {
-	raw_window_width  float64
-	raw_window_height float64
-	window_width      float64
-	window_height     float64
-	camera_x          float64
-	camera_y          float64
-	camera_zoom       float64
-	renderDest        *ebiten.Image
-	layers            []*ebiten.Image
-	layers_amount     int
+	window_width  float64
+	window_height float64
+	camera_x      float64
+	camera_y      float64
+	camera_zoom   float64
+	renderDest    *ebiten.Image
+	first_draw    bool
 }
 
 func NewWindowManager(layers_amount int) WindowManager {
 	return WindowManager{
-		raw_window_width:  DEFAULT_WINDOW_WIDTH,
-		raw_window_height: DEFAULT_WINDOW_HEIGHT,
-		window_width:      DEFAULT_WINDOW_WIDTH,
-		window_height:     DEFAULT_WINDOW_HEIGHT,
-		layers_amount:     layers_amount + DEFAULT_LAYER_AMOUNT,
-		camera_zoom:       1.0,
-		layers:            make([]*ebiten.Image, layers_amount+DEFAULT_LAYER_AMOUNT),
+		window_width:  DEFAULT_WINDOW_WIDTH,
+		window_height: DEFAULT_WINDOW_HEIGHT,
+		camera_zoom:   1.0,
+		first_draw:    true,
 	}
 }
 
 func (w *WindowManager) RenderTo(dest *ebiten.Image) {
 	w.renderDest = dest
-	ratio := float64(dest.Bounds().Dx()) / float64(dest.Bounds().Dy())
-	new_window_width := WINDOW_HEIGHT * ratio
-	new_window_height := WINDOW_HEIGHT
+	new_window_width := float64(dest.Bounds().Dx())
+	new_window_height := float64(dest.Bounds().Dy())
 
-	if new_window_width != w.raw_window_width || new_window_height != w.raw_window_height {
-		w.raw_window_width, w.raw_window_height = new_window_width, new_window_height
-
-		w.window_width, w.window_height = w.raw_window_width*(1/w.camera_zoom), w.raw_window_height*(1/w.camera_zoom)
-
-		for i := range w.layers {
-			w.layers[i] = ebiten.NewImage(int(w.window_width), int(w.window_height))
-		}
-		return
-	}
-
-	w.raw_window_width, w.raw_window_height = new_window_width, new_window_height
-
-	w.window_width, w.window_height = w.raw_window_width*(1/w.camera_zoom), w.raw_window_height*(1/w.camera_zoom)
+	w.window_width, w.window_height = new_window_width, new_window_height
 
 }
 
@@ -74,23 +51,22 @@ func (w *WindowManager) PositionCamera(x, y float64) {
 
 func (w *WindowManager) Zoom(factor float64) {
 	w.camera_zoom = ClampFloat(factor, MIN_CAMERA_ZOOM, MAX_CAMERA_ZOOM)
-	w.window_width = w.raw_window_width * (1 / w.camera_zoom)   //, w.raw_window_width, 2048)
-	w.window_height = w.raw_window_height * (1 / w.camera_zoom) //, w.raw_window_height, 2048)
-	for i := range w.layers {
-		w.layers[i] = ebiten.NewImage(int(w.window_width), int(w.window_height))
-	}
+	w.window_width = w.window_width * (1 / w.camera_zoom)   //, w.raw_window_width, 2048)
+	w.window_height = w.window_height * (1 / w.camera_zoom) //, w.raw_window_height, 2048)
 
 }
 
-func (w *WindowManager) DrawImage(image *ebiten.Image, x, y float64, layer int) {
+func (w *WindowManager) DrawImage(image *ebiten.Image, x, y float64) {
 	op := &ebiten.DrawImageOptions{}
+	op.GeoM.Scale(w.camera_zoom, w.camera_zoom)
 	op.GeoM.Translate(w.window_width/2, w.window_height/2)
-	op.GeoM.Translate(-w.camera_x, -w.camera_y)
-	op.GeoM.Translate(x, y)
+	op.GeoM.Translate(-w.camera_x*w.camera_zoom, -w.camera_y*w.camera_zoom)
+	op.GeoM.Translate(x*w.camera_zoom, y*w.camera_zoom)
 
-	w.layers[layer].DrawImage(image, op)
+	w.renderDest.DrawImage(image, op)
 }
 
+/*
 func (w *WindowManager) Draw(dest *ebiten.Image) {
 	//	w.RenderTo(dest)
 	texture := ebiten.NewImage(int(w.window_width), int(w.window_height))
@@ -116,14 +92,17 @@ func (w *WindowManager) Draw(dest *ebiten.Image) {
 	texture_op.GeoM.Scale(x, y)
 
 	dest.DrawImage(texture, texture_op)
+
+	w.first_draw = false
 }
+*/
 
 func (w WindowManager) VisibleRegion() Matrix2D {
 	m := Matrix2D{
-		x0: -(w.window_width/2 - w.camera_x),
-		x1: (w.window_width/2 + w.camera_x),
-		y0: -(w.window_height/2 - w.camera_y),
-		y1: (w.window_height/2 + w.camera_y),
+		x0: -(w.window_width/w.camera_zoom/2 - w.camera_x),
+		x1: (w.window_width/w.camera_zoom/2 + w.camera_x),
+		y0: -(w.window_height/w.camera_zoom/2 - w.camera_y),
+		y1: (w.window_height/w.camera_zoom/2 + w.camera_y),
 	}
 
 	return m

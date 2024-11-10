@@ -9,18 +9,12 @@ const (
 	SPEED_LIMIT = 0.2
 )
 
-type Entity interface {
-	Update(*Game)
-	Draw(*WindowManager)
-	ShouldDraw(*Matrix2D) bool
-}
-
 type EntityState struct {
 	walking   float64
 	direction int
 }
 
-type DefaultEntity struct {
+type Entity struct {
 	kind        int
 	x           float64
 	y           float64
@@ -44,13 +38,13 @@ func NewEntity(x, y float64, spritesheet *Spritesheet) Entity {
 }
 */
 
-func (e DefaultEntity) Draw(w *WindowManager) {
-	w.DrawImage(e.Sprite(), e.x-float64(e.spritesheet.sprite_width)/2, e.y-float64(e.spritesheet.sprite_height)/2, ENTITY_LAYER)
+func (e Entity) Draw(w *WindowManager) {
+	w.DrawImage(e.Sprite(), e.x-float64(e.spritesheet.sprite_width)/2, e.y-float64(e.spritesheet.sprite_height)/2)
 
 	// w.DrawImage(e.Sprite(), e.x, e.y, ENTITY_LAYER)
 }
 
-func (e *DefaultEntity) Update(g *Game) {
+func (e *Entity) Update(g *Game) {
 	e.velocity_x = ClampFloat(e.velocity_x+e.accel_x, -SPEED_LIMIT, SPEED_LIMIT)
 	e.velocity_y = ClampFloat(e.velocity_y+e.accel_y, -SPEED_LIMIT, SPEED_LIMIT)
 
@@ -69,7 +63,7 @@ func (e *DefaultEntity) Update(g *Game) {
 
 }
 
-func (e DefaultEntity) ShouldDraw(r *Matrix2D) bool {
+func (e Entity) ShouldDraw(r *Matrix2D) bool {
 	// TODO FIXME for now...
 	return true
 }
@@ -87,12 +81,12 @@ func (e *DefaultEntity) UpdateAnimation() {
 }
 */
 
-func (e *DefaultEntity) Push(x, y float64) {
+func (e *Entity) Push(x, y float64) {
 	e.accel_x += x
 	e.accel_y += y
 }
 
-func (e DefaultEntity) Sprite() *ebiten.Image {
+func (e Entity) Sprite() *ebiten.Image {
 	// TODO FIXME do better
 	walking := int(e.state.walking)
 	if walking != 0 {
@@ -127,7 +121,7 @@ func (e DefaultEntity) Sprite() *ebiten.Image {
 	return nil
 }
 
-func (e *DefaultEntity) Walk(direction int) {
+func (e *Entity) Walk(direction int) {
 	if e.state.walking == 0 {
 		e.state.walking = 1
 	}

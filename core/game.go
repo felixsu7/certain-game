@@ -1,6 +1,7 @@
 package core
 
 import (
+	"errors"
 	"fmt"
 	"io/fs"
 
@@ -14,7 +15,7 @@ const (
 	MAX_MAP_SIZE_X = 20
 	MAX_MAP_SIZE_Y = 15
 
-	LAYOUT_HEIGHT = 720
+	LAYOUT_HEIGHT = 360
 
 	WORLD_WIDTH  = 20
 	WORLD_HEIGHT = 20
@@ -86,8 +87,6 @@ func (g *Game) Update() error {
 		fmt.Println(g.window.VisibleRegion())
 		fmt.Println("Window Size")
 		fmt.Println(g.window.window_width, g.window.window_height)
-		fmt.Println("Raw Window Size")
-		fmt.Println(g.window.raw_window_width, g.window.raw_window_height)
 		fmt.Println("Camera Coords")
 		fmt.Println(g.window.camera_x, g.window.camera_y)
 		fmt.Println("Camera Zoom")
@@ -122,7 +121,11 @@ func (g *Game) Update() error {
 		}
 	}
 
-	player := g.world.entities.Get(ClampInt(player_i, 0, 3)).(*DefaultEntity)
+	if g.input.JustControlled(DEBUG) {
+		return errors.New("Purposefully Exited.")
+	}
+
+	player := g.world.entities.Get(ClampInt(player_i, 0, 3))
 
 	if g.input.Controlling(DIRECTION_LEFT) {
 		player.Walk(LEFT)
@@ -153,6 +156,7 @@ func (g *Game) Update() error {
 			player.UpdateAnimation()
 		}
 	*/
+
 	return nil
 }
 
@@ -160,9 +164,11 @@ func (g *Game) Draw(screen *ebiten.Image) {
 	// TODO make RenderTo not needed in Game.Draw
 	g.window.RenderTo(screen)
 	g.world.Draw(&g.window)
-	g.window.Draw(screen)
+
 	// TODO DEBUG
-	ebitenutil.DebugPrint(screen, fmt.Sprintf("FPS: %.01f", ebiten.ActualFPS()))
+	ebitenutil.DebugPrintAt(screen, fmt.Sprintf("FPS: %.01f", ebiten.ActualFPS()), 0, 0)
+	ebitenutil.DebugPrintAt(screen, fmt.Sprintf("TPS: %.01f", ebiten.ActualTPS()), 0, 16)
+
 }
 
 func (g *Game) Layout(outsideWidth, outsideHeight int) (screenWidth, screenHeight int) {

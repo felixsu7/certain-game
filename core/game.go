@@ -40,14 +40,16 @@ const (
 )
 
 type Game struct {
-	assets AssetManager
-	world  WorldManager
-	input  InputManager
-	time   TimeManager
-	audio  AudioManager
-	save   SaveManager
-	window WindowManager
-	debug  DebugManager
+	assets  AssetManager
+	world   WorldManager
+	input   InputManager
+	time    TimeManager
+	audio   AudioManager
+	save    SaveManager
+	window  WindowManager
+	debug   DebugManager
+	scene   SceneManager
+	physics PhysicsManager
 }
 
 func (g *Game) init() error {
@@ -59,7 +61,7 @@ func (g *Game) init() error {
 func (g *Game) Update() error {
 	g.time.Update()
 	g.input.Update()
-	g.world.Update(&g.time)
+	g.world.Update(g)
 
 	if g.input.JustControlled(BUTTON_X) {
 		player_i--
@@ -120,7 +122,7 @@ func (g *Game) Update() error {
 		}
 	}
 
-	player := g.world.entities.Get(ClampInt(player_i, 0, 3))
+	player := g.world.entities.Get(ClampInt(player_i, 0, 3)).(*DefaultEntity)
 
 	if g.input.Controlling(DIRECTION_LEFT) {
 		player.Walk(LEFT)
@@ -142,23 +144,24 @@ func (g *Game) Update() error {
 		g.world.tiles.Refresh(&g.window)
 	}
 
-	if g.input.Controlling(ANYTHING) && player.state.walking == 0 {
-		player.state.walking = 1
-	} else if g.input.Controlling(NOTHING) {
+	if g.input.Controlling(NOTHING) {
 		player.state.walking = 0
 	}
 
-	if g.time.framesPassed%20 == 0 {
-		player.UpdateAnimation()
-	}
-
+	/*
+		if g.time.framesPassed%20 == 0 {
+			player.UpdateAnimation()
+		}
+	*/
 	return nil
 }
 
 func (g *Game) Draw(screen *ebiten.Image) {
+	// TODO make RenderTo not needed in Game.Draw
 	g.window.RenderTo(screen)
 	g.world.Draw(&g.window)
 	g.window.Draw(screen)
+	// TODO DEBUG
 	ebitenutil.DebugPrint(screen, fmt.Sprintf("FPS: %.01f", ebiten.ActualFPS()))
 }
 
@@ -169,14 +172,16 @@ func (g *Game) Layout(outsideWidth, outsideHeight int) (screenWidth, screenHeigh
 
 func NewGame(assets fs.FS) Game {
 	g := Game{
-		assets: NewAssetManager(assets),
-		world:  NewWorldManager(TEST_RECT),
-		input:  NewInputManager(),
-		time:   NewTimeManager(),
-		audio:  NewAudioManager(),
-		save:   NewSaveManager(),
-		window: NewWindowManager(1),
-		debug:  NewDebugManager(),
+		assets:  NewAssetManager(assets),
+		world:   NewWorldManager(TEST_RECT),
+		input:   NewInputManager(),
+		time:    NewTimeManager(),
+		audio:   NewAudioManager(),
+		save:    NewSaveManager(),
+		window:  NewWindowManager(1),
+		debug:   NewDebugManager(),
+		scene:   NewSceneManager(),
+		physics: NewPhysicsManager(),
 	}
 	err := g.init()
 	if err != nil {

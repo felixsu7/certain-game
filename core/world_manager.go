@@ -26,7 +26,7 @@ func (w *WorldManager) Init(a *AssetManager) {
 	tile_set := &Spritesheet{
 		sprite_width:  TILE_SIZE,
 		sprite_height: TILE_SIZE,
-		image:         a.PNG(TEST_TILESET),
+		image:         a.Image(TEST_TILESET),
 	}
 	w.tiles.RegisterTile(1, tile_set)
 
@@ -34,9 +34,9 @@ func (w *WorldManager) Init(a *AssetManager) {
 	w.gen.GenerateEntities(&w.entities, a)
 }
 
-func (w *WorldManager) Update(t *TimeManager) {
-	w.tiles.Update(t)
-	w.entities.Update(t)
+func (w *WorldManager) Update(g *Game) {
+	w.tiles.Update(g)
+	w.entities.Update(g)
 }
 
 func (w WorldManager) Draw(window *WindowManager) {

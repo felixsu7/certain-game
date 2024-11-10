@@ -1,5 +1,10 @@
 package core
 
+const (
+	MAX_NEGATIVE_INTEGER = -(2 ^ 31 - 1)
+	MAX_POSITIVE_INTEGER = 2 ^ 31 - 1
+)
+
 // GENERAL
 
 func MaxInt(a, b int) int {

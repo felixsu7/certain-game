@@ -2,15 +2,20 @@ package core
 
 import "github.com/hajimehoshi/ebiten/v2"
 
-type Tile struct {
+type Tile interface {
+	Sprite(*TileManager) *ebiten.Image
+	Update(*Game)
+}
+
+type DefaultTile struct {
 	kind int
 }
 
-func (t Tile) Sprite(tm *TileManager) *ebiten.Image {
+func (t DefaultTile) Sprite(tm *TileManager) *ebiten.Image {
 	// TODO better way for handling this
 	return tm.spritesheets[t.kind].Sprite(t.kind)
 }
 
-func (t *Tile) Update(time *TimeManager) {
+func (t *DefaultTile) Update(g *Game) {
 	return
 }

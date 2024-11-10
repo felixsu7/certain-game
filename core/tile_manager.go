@@ -1,18 +1,17 @@
 package core
 
 import (
+	"fmt"
+
 	"github.com/hajimehoshi/ebiten/v2"
 )
 
 const (
-	MAX_NEGATIVE_INTEGER = -(2 ^ 31 - 1)
-	MAX_POSITIVE_INTEGER = (2 ^ 31 - 1)
-
 	CULLING_TOLERANCE = TILE_SIZE
 )
 
 type TileManager struct {
-	storage       []*Tile
+	storage       []Tile
 	size          int
 	width         int
 	height        int
@@ -29,7 +28,7 @@ func NewTileManager(rect Matrix2D, tile_size int) TileManager {
 	y_offset := AbsInt(ClampInt(int(rect.y0), MAX_NEGATIVE_INTEGER, 0))
 	width, height := int(rect.x1)+x_offset, int(rect.y1)+y_offset
 	t := TileManager{
-		storage:      make([]*Tile, width*height),
+		storage:      make([]Tile, width*height),
 		size:         width * height,
 		width:        width,
 		height:       height,
@@ -39,6 +38,7 @@ func NewTileManager(rect Matrix2D, tile_size int) TileManager {
 		dirty:        true,
 		spritesheets: make(map[int]*Spritesheet),
 	}
+	fmt.Println(width, height)
 	return t
 }
 
@@ -63,27 +63,28 @@ func (t TileManager) Index(x, y int) int {
 	return (x + t.x_offset) + ((y + t.y_offset) * t.width)
 }
 
-func (t *TileManager) Set(tile *Tile, x, y int) {
+func (t *TileManager) Set(tile Tile, x, y int) {
 	t.storage[t.Index(x, y)] = tile
 }
 
-func (t *TileManager) Get(x, y int) *Tile {
+func (t *TileManager) Get(x, y int) Tile {
 	return t.storage[t.Index(x, y)]
 }
 
 func (t *TileManager) Fill(tile Tile, rect Matrix2D) {
 	x0, x1, y0, y1 := rect.AsInts()
+	fmt.Print(rect)
 
 	for y := y0; y < y1; y++ {
 		for x := x0; x < x1; x++ {
-			t.Set(&tile, x, y)
+			t.Set(tile, x, y)
 		}
 	}
 }
 
-func (t *TileManager) Update(time *TimeManager) {
+func (t *TileManager) Update(g *Game) {
 	for _, tile := range t.storage {
-		tile.Update(time)
+		tile.Update(g)
 	}
 }
 

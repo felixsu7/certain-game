@@ -20,8 +20,8 @@ func NewAssetManager(fs fs.FS) AssetManager {
 	}
 }
 
-func (a *AssetManager) PNG(name string) *ebiten.Image {
-	raw_file, err := a.fs.Open(name)
+func (am *AssetManager) Image(path string) *ebiten.Image {
+	raw_file, err := am.fs.Open(path)
 	if err != nil {
 		panic(err)
 	}
@@ -31,6 +31,6 @@ func (a *AssetManager) PNG(name string) *ebiten.Image {
 		panic(err)
 	}
 
-	a.store[name] = ebiten.NewImageFromImage(raw_image)
-	return a.store[name]
+	am.store[path] = ebiten.NewImageFromImage(raw_image)
+	return am.store[path]
 }

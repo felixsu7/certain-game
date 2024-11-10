@@ -6,11 +6,13 @@ import (
 )
 
 const (
-	UNMAPPED = -1
-	NOTHING  = 0
-	ANYTHING = 1
-	SHIFT    = 2
-	DEBUG    = 3
+	UNMAPPED      = -1
+	NOTHING       = 0
+	ANYTHING      = 1
+	SHIFT         = 2
+	MAIN_BUTTON_X = 3
+	MAIN_BUTTON_Y = 4
+	DEBUG         = 9
 
 	DIRECTION_LEFT  = 11
 	DIRECTION_RIGHT = 12
@@ -35,6 +37,8 @@ type KeyBuffer map[ebiten.Key]int
 
 type InputManager struct {
 	keyBuffer KeyBuffer
+	// TODO make keymapping here
+	keymap map[int]int
 }
 
 func NewInputManager() InputManager {
@@ -54,8 +58,16 @@ func (i *InputManager) Update() {
 }
 
 func (i InputManager) Map(control int) int {
-	// TODO: make it mobile friendly
+	// TODO: make it mobile friendly and keymapping
 	switch control {
+	case SHIFT:
+		return i.keyBuffer[ebiten.KeyShift]
+	case DEBUG:
+		return i.keyBuffer[ebiten.KeyG]
+	case MAIN_BUTTON_X:
+		return i.keyBuffer[ebiten.KeyEnter]
+	case MAIN_BUTTON_Y:
+		return i.keyBuffer[ebiten.KeySpace]
 	case DIRECTION_LEFT:
 		return i.keyBuffer[ebiten.KeyA]
 	case DIRECTION_RIGHT:

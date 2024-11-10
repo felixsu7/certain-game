@@ -1,8 +1,6 @@
 package core
 
 import (
-	"fmt"
-
 	"github.com/hajimehoshi/ebiten/v2"
 )
 
@@ -114,7 +112,6 @@ func (w *WindowManager) Draw(dest *ebiten.Image) {
 	//	op.GeoM.Scale(w.window_width/w.raw_window_width, w.window_height/w.raw_window_height)
 	//op.GeoM.Skew(w.camera_zoom, w.camera_zoom)
 	texture_op.GeoM.Scale(float64(dest.Bounds().Dx())/w.raw_window_width, float64(dest.Bounds().Dy())/w.raw_window_height)
-	fmt.Println(texture_op.GeoM.String())
 
 	texture_op.GeoM.Scale(x, y)
 

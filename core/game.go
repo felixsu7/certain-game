@@ -14,8 +14,7 @@ const (
 	MAX_MAP_SIZE_X = 20
 	MAX_MAP_SIZE_Y = 15
 
-	LAYOUT_WIDTH  = 360
-	LAYOUT_HEIGHT = 240
+	LAYOUT_HEIGHT = 720
 
 	WORLD_WIDTH  = 20
 	WORLD_HEIGHT = 20
@@ -25,10 +24,12 @@ const (
 )
 
 var (
-	TEST_RECT = NewRect(-20, -15, 25, 40)
+	TEST_RECT = NewMatrix2D(-5, 5, -5, 5)
 
 	player_i    = 0
 	camera_lock = true
+
+	last_discarded = 0
 )
 
 const (
@@ -50,18 +51,8 @@ type Game struct {
 }
 
 func (g *Game) init() error {
-	/*	g.world = World{
-			player: Entity{
-				sprites: &Spritesheet{
-					sprite_width:  TILE_SIZE,
-					sprite_height: TILE_SIZE,
-					image:         g.assets.PNG(TEST_CHARACTER_SPRITESHEET),
-				},
-			},
-		}
-	*/
+	// TODO remove the need for assets manager
 	g.world.Init(&g.assets)
-	g.world.tiles.Refresh(&g.window)
 	return nil
 }
 
@@ -72,9 +63,11 @@ func (g *Game) Update() error {
 
 	if g.input.JustControlled(BUTTON_X) {
 		player_i--
+		g.world.tiles.Refresh(&g.window)
 	}
 	if g.input.JustControlled(BUTTON_Y) {
 		player_i++
+		g.world.tiles.Refresh(&g.window)
 	}
 	if g.input.JustControlled(BUTTON_Z) {
 		if camera_lock {
@@ -84,7 +77,50 @@ func (g *Game) Update() error {
 		}
 	}
 
-	player := g.world.entities.Get(IntClamp(player_i, 0, 3))
+	if g.input.JustControlled(BUTTON_A) {
+		// DEBUG TODO
+		fmt.Println("START DUMP")
+		fmt.Println("Visible Region")
+		fmt.Println(g.window.VisibleRegion())
+		fmt.Println("Window Size")
+		fmt.Println(g.window.window_width, g.window.window_height)
+		fmt.Println("Raw Window Size")
+		fmt.Println(g.window.raw_window_width, g.window.raw_window_height)
+		fmt.Println("Camera Coords")
+		fmt.Println(g.window.camera_x, g.window.camera_y)
+		fmt.Println("Camera Zoom")
+		fmt.Println(g.window.camera_zoom)
+		fmt.Println("Last Discarded Tiles")
+		fmt.Println(last_discarded)
+	}
+
+	if g.input.JustControlled(BUTTON_B) {
+		if g.window.camera_zoom == 2.0 {
+			g.window.Zoom(1.0)
+		} else {
+			g.window.Zoom(0.5)
+		}
+		g.world.tiles.Refresh(&g.window)
+	}
+
+	if g.input.JustControlled(BUTTON_C) {
+		if g.window.camera_zoom == 0.5 {
+			g.window.Zoom(1.0)
+		} else {
+			g.window.Zoom(2)
+		}
+		g.world.tiles.Refresh(&g.window)
+	}
+
+	if g.input.JustControlled(BUTTON_F) {
+		if ebiten.IsFullscreen() {
+			ebiten.SetFullscreen(false)
+		} else {
+			ebiten.SetFullscreen(true)
+		}
+	}
+
+	player := g.world.entities.Get(ClampInt(player_i, 0, 3))
 
 	if g.input.Controlling(DIRECTION_LEFT) {
 		player.Walk(LEFT)
@@ -122,11 +158,13 @@ func (g *Game) Update() error {
 func (g *Game) Draw(screen *ebiten.Image) {
 	g.window.RenderTo(screen)
 	g.world.Draw(&g.window)
+	g.window.Draw(screen)
 	ebitenutil.DebugPrint(screen, fmt.Sprintf("FPS: %.01f", ebiten.ActualFPS()))
 }
 
 func (g *Game) Layout(outsideWidth, outsideHeight int) (screenWidth, screenHeight int) {
-	return LAYOUT_WIDTH, LAYOUT_HEIGHT
+	ratio := float64(outsideWidth) / float64(outsideHeight)
+	return int(LAYOUT_HEIGHT * ratio), LAYOUT_HEIGHT
 }
 
 func NewGame(assets fs.FS) Game {

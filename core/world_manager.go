@@ -8,8 +8,8 @@ type WorldManager struct {
 	gen          GenerationManager
 }
 
-func NewWorldManager(r Rect) WorldManager {
-	t := NewTileManager(r, TILE_SIZE)
+func NewWorldManager(rect Matrix2D) WorldManager {
+	t := NewTileManager(rect, TILE_SIZE)
 	w := WorldManager{
 		world_width:  t.width,
 		world_height: t.height,
@@ -22,7 +22,14 @@ func NewWorldManager(r Rect) WorldManager {
 }
 
 func (w *WorldManager) Init(a *AssetManager) {
-	// TODO: factor out the asset manager
+	// TODO better way of handling this (especially TEST_TILESET)
+	tile_set := &Spritesheet{
+		sprite_width:  TILE_SIZE,
+		sprite_height: TILE_SIZE,
+		image:         a.PNG(TEST_TILESET),
+	}
+	w.tiles.RegisterTile(1, tile_set)
+
 	w.gen.GenerateTiles(&w.tiles, a)
 	w.gen.GenerateEntities(&w.entities, a)
 }

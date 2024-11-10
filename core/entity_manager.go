@@ -39,7 +39,17 @@ func (e *EntityManager) Update(t *TimeManager) {
 }
 
 func (e *EntityManager) Draw(w *WindowManager) {
+	// TODO: render entities into a texture like what tile manager does
+	// TODO: good enough for now
+	visible_region := w.VisibleRegion()
+
 	for _, entity := range e.storage {
+		sprite_width, sprite_height := float64(entity.sprites.sprite_width), float64(entity.sprites.sprite_height)
+		if entity.x+sprite_width < visible_region.x0 || entity.x > visible_region.x1 || entity.y+sprite_height < visible_region.y0 || entity.y > visible_region.y1 {
+			continue
+		}
+
 		entity.Draw(w)
+
 	}
 }

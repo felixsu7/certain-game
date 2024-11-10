@@ -1,10 +1,14 @@
 package core
 
+import "github.com/hajimehoshi/ebiten/v2"
+
 type Tile struct {
-	kind      int
-	sprites   *Spritesheet
-	variant_x int
-	variant_y int
+	kind int
+}
+
+func (t Tile) Sprite(tm *TileManager) *ebiten.Image {
+	// TODO better way for handling this
+	return tm.spritesheets[t.kind].Sprite(t.kind)
 }
 
 func (t *Tile) Update(time *TimeManager) {

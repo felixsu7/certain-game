@@ -8,17 +8,10 @@ func NewGenerationManager() GenerationManager {
 }
 
 func (g *GenerationManager) GenerateTiles(t *TileManager, a *AssetManager) {
-	tiles_spritesheet := &Spritesheet{
-		sprite_width:  TILE_SIZE,
-		sprite_height: TILE_SIZE,
-		image:         a.PNG(TEST_TILESET),
-	}
 	for i, _ := range t.storage {
 		tile_x, tile_y := t.To2DIndex(i)
 		t.Set(&Tile{
-			sprites:   tiles_spritesheet,
-			variant_x: 1,
-			variant_y: 0,
+			kind: 1,
 		}, tile_x, tile_y)
 	}
 }

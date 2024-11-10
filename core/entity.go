@@ -4,9 +4,9 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 )
 
-const VELOCITY_DECAY = 0.2
-const MAX_VELOCITY = 1.25
-const DEFAULT_ACCEL = 0.3
+const VELOCITY_DECAY = 0.05
+const MAX_VELOCITY = 0.2
+const DEFAULT_ACCEL = 0.05
 
 type EntityState struct {
 	walking   int
@@ -14,6 +14,7 @@ type EntityState struct {
 }
 
 type Entity struct {
+	kind       int
 	x          float64
 	y          float64
 	velocity_x float64
@@ -34,16 +35,17 @@ func NewEntity(x, y float64, sprites *Spritesheet) Entity {
 }
 
 func (e Entity) Draw(w *WindowManager) {
-	//w.DrawImage(e.Sprite(), e.x-float64(e.sprites.sprite_width)/2, e.y-float64(e.sprites.sprite_height)/2)
-	w.DrawImage(e.Sprite(), e.x, e.y)
+	w.DrawImage(e.Sprite(), e.x-float64(e.sprites.sprite_width)/2, e.y-float64(e.sprites.sprite_height)/2, ENTITY_LAYER)
+
+	// w.DrawImage(e.Sprite(), e.x, e.y, ENTITY_LAYER)
 }
 
 func (e *Entity) Update() {
-	e.velocity_x = Clamp(e.velocity_x+e.accel_x, -MAX_VELOCITY, MAX_VELOCITY)
-	e.velocity_y = Clamp(e.velocity_y+e.accel_y, -MAX_VELOCITY, MAX_VELOCITY)
+	e.velocity_x = ClampFloat(e.velocity_x+e.accel_x, -MAX_VELOCITY, MAX_VELOCITY)
+	e.velocity_y = ClampFloat(e.velocity_y+e.accel_y, -MAX_VELOCITY, MAX_VELOCITY)
 
-	e.x += e.velocity_x
-	e.y += e.velocity_y
+	e.x += e.velocity_x * TILE_SIZE
+	e.y += e.velocity_y * TILE_SIZE
 
 	e.velocity_x = DecayToZero(e.velocity_x, VELOCITY_DECAY)
 	e.velocity_y = DecayToZero(e.velocity_y, VELOCITY_DECAY)

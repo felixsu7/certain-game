@@ -8,7 +8,7 @@
 
 - Make this document a bit more nicer and properly structured
 - Implement "texture cache" of TileManager into EntityManager
-- Random world generation ASAP
+- Random world generation ASAP (with noise)
 - Moving entities ASAP
 - Remove acceleration values on entities and just manipulate velocities directly
 - Pushing around other entities (physics)
@@ -28,9 +28,14 @@
 
 - WindowManager does not support something like layering, this is for good (just look at what happened before Day 8.3), but how to do like stacked tiles and entities under higher tiles? (z-indexing?)
 - The "culling system" of TileManager is always done on every movement instead of, lets say, at least few seconds of movement, (Chunking?)
+- How will the game world expand so its actually infinite? (Chunking?)
+- Tile registation is kinda wack right now (TileRegisterOptions?)
+- Iterating every tile in the game world is very bad... (Chunking? + Only get tiles that are visible? (for remakeTexture))
 - How the player / main character is treated as "special"? (StateManager/WorldManager?)
 - How does different types of entities and tiles have differing states when there should be only one Tile/Entity struct? (generic state struct and/or StateManager/WorldManager?)
+- - StateManager it is
 - Problem #1 of Spritesheets below
+- Weird behavior at tiles when window size changes and zooming
 
 # Game Design
 

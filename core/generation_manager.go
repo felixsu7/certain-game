@@ -1,5 +1,7 @@
 package core
 
+import "math/rand/v2"
+
 type GenerationManager struct {
 }
 
@@ -7,12 +9,14 @@ func NewGenerationManager() GenerationManager {
 	return GenerationManager{}
 }
 
+func (g *GenerationManager) RandomTile(x, y int) int {
+	return rand.IntN(7) + 1
+}
+
 func (g *GenerationManager) GenerateTiles(t *TileManager, a *AssetManager) {
 	for i, _ := range t.storage {
 		tile_x, tile_y := t.To2DIndex(i)
-		t.Set(&Tile{
-			kind: 1,
-		}, tile_x, tile_y)
+		t.Set(g.RandomTile(tile_x, tile_y), tile_x, tile_y)
 	}
 }
 

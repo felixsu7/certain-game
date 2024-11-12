@@ -21,11 +21,11 @@ const (
 	WORLD_HEIGHT = 20
 
 	TEST_CHARACTER_SPRITESHEET = "assets/16x16-RPG-characters/sprites/old-style/02-bard.png"
-	TEST_TILESET               = "assets/tiles0.png"
+	TEST_TILESET               = "assets/tile_set.png"
 )
 
 var (
-	TEST_RECT = NewMatrix2D(-5, 5, -5, 5)
+	TEST_RECT = NewMatrix2D(-125, 125, -125, 125)
 
 	player_i    = 0
 	camera_lock = true
@@ -51,11 +51,12 @@ type Game struct {
 	debug   DebugManager
 	scene   SceneManager
 	physics PhysicsManager
+	sprites SpriteManager
 }
 
 func (g *Game) init() error {
 	// TODO remove the need for assets manager
-	g.world.Init(&g.assets)
+	g.world.Init(&g.assets, &g.window)
 	return nil
 }
 
@@ -63,6 +64,7 @@ func (g *Game) Update() error {
 	g.time.Update()
 	g.input.Update()
 	g.world.Update(g)
+	player := g.world.entities.Get(ClampInt(player_i, 0, 3))
 
 	if g.input.JustControlled(BUTTON_X) {
 		player_i--
@@ -93,6 +95,10 @@ func (g *Game) Update() error {
 		fmt.Println(g.window.camera_zoom)
 		fmt.Println("Last Discarded Tiles")
 		fmt.Println(last_discarded)
+		fmt.Println("Standing on")
+		fmt.Println(g.world.tiles.Get(int(player.x), int(player.y)))
+		fmt.Println(-float64(g.world.tiles.x_offset*g.world.tiles.tile_size), -float64(g.world.tiles.y_offset*g.world.tiles.tile_size))
+		fmt.Println(g.world.tiles.texture_cache.Bounds().Dx(), g.world.tiles.texture_cache.Bounds().Dy())
 	}
 
 	if g.input.JustControlled(BUTTON_B) {
@@ -119,13 +125,12 @@ func (g *Game) Update() error {
 		} else {
 			ebiten.SetFullscreen(true)
 		}
+		g.world.tiles.Refresh(&g.window)
 	}
 
 	if g.input.JustControlled(DEBUG) {
 		return errors.New("Purposefully Exited.")
 	}
-
-	player := g.world.entities.Get(ClampInt(player_i, 0, 3))
 
 	if g.input.Controlling(DIRECTION_LEFT) {
 		player.Walk(LEFT)
@@ -179,16 +184,17 @@ func (g *Game) Layout(outsideWidth, outsideHeight int) (screenWidth, screenHeigh
 func NewGame(assets fs.FS) Game {
 	g := Game{
 		assets:  NewAssetManager(assets),
-		world:   NewWorldManager(TEST_RECT),
 		input:   NewInputManager(),
 		time:    NewTimeManager(),
 		audio:   NewAudioManager(),
 		save:    NewSaveManager(),
-		window:  NewWindowManager(1),
 		debug:   NewDebugManager(),
 		scene:   NewSceneManager(),
 		physics: NewPhysicsManager(),
+		sprites: NewSpriteManager(),
 	}
+	g.window = NewWindowManager(&g.sprites)
+	g.world = NewWorldManager(TEST_RECT, g.window.sprites)
 	err := g.init()
 	if err != nil {
 		panic(err)

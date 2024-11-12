@@ -23,15 +23,15 @@ type WindowManager struct {
 	camera_y      float64
 	camera_zoom   float64
 	renderDest    *ebiten.Image
-	first_draw    bool
+	sprites       *SpriteManager
 }
 
-func NewWindowManager(layers_amount int) WindowManager {
+func NewWindowManager(sm *SpriteManager) WindowManager {
 	return WindowManager{
 		window_width:  DEFAULT_WINDOW_WIDTH,
 		window_height: DEFAULT_WINDOW_HEIGHT,
 		camera_zoom:   1.0,
-		first_draw:    true,
+		sprites:       sm,
 	}
 }
 

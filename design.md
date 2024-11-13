@@ -26,7 +26,7 @@
 
 # Issues
 
-- WindowManager does not support something like layering, this is for good (just look at what happened before Day 8.3), but how to do like stacked tiles and entities under higher tiles? (z-indexing?)
+- DrawManager does not support something like layering, this is for good (just look at what happened before Day 8.3), but how to do like stacked tiles and entities under higher tiles? (z-indexing?)
 - The "culling system" of TileManager is always done on every movement instead of, lets say, at least few seconds of movement, (Chunking?)
 - How will the game world expand so its actually infinite? (Chunking?)
 - Tile registation is kinda wack right now (TileRegisterOptions?)
@@ -35,7 +35,7 @@
 - How does different types of entities and tiles have differing states when there should be only one Tile/Entity struct? (generic state struct and/or StateManager/WorldManager?)
 - - StateManager it is
 - Problem #1 of Spritesheets below
-- Weird behavior at tiles when window size changes and zooming
+- Weird behavior at tiles rendering when window size changes ~~and zooming~~
 
 # Game Design
 
@@ -69,7 +69,7 @@
 - AudioManager: Handles audio, NYI
 - SaveManager: Handles saving and loading, NYI
 - - PersistenceManager (NYI): Handles persistence state at a low level
-- WindowManager: Handles windows, zooming, camera and drawing, **All draw calls should be directed at the WindowManager and not directly through Ebitengine**
+- DrawManager: Handles windows, zooming, camera and drawing, **All draw calls should be directed at the DrawManager and not directly through Ebitengine**
 - DebugManager: Handles debugging, giving you items, showing debug info and gizmos, etc. NYI
 - SceneManager: Handles scenes or "rooms", like the title screen, settings, game session, etc. NYI
 - - CinematicManager (NYI): Handles Cinematics, like cutscenes, etc.

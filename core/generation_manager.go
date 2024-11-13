@@ -1,86 +1,93 @@
 package core
 
-import "math/rand/v2"
+import (
+	"math/rand/v2"
+)
 
 type GenerationManager struct {
+	perlin Perlin
 }
 
 func NewGenerationManager() GenerationManager {
-	return GenerationManager{}
-}
-
-func (g *GenerationManager) RandomTile(x, y int) int {
-	return rand.IntN(7) + 1
-}
-
-func (g *GenerationManager) GenerateTiles(t *TileManager, a *AssetManager) {
-	for i, _ := range t.storage {
-		tile_x, tile_y := t.To2DIndex(i)
-		t.Set(g.RandomTile(tile_x, tile_y), tile_x, tile_y)
+	return GenerationManager{
+		perlin: *NewPerlin(2, 2, 8, rand.Int64()),
 	}
 }
 
-func (g *GenerationManager) GenerateEntities(e *EntityManager, a *AssetManager) {
-	player1_spritesheet := &Spritesheet{
-		sprite_width:  TILE_SIZE,
-		sprite_height: TILE_SIZE,
-		image:         a.Image(TEST_CHARACTER_SPRITESHEET),
+func (gm *GenerationManager) RandomTile(x, y int) int {
+	v := ((gm.perlin.Noise2D(float64(x)/10, float64(y)/10) + 1) / 2) * 8
+	return int(v)
+}
+
+func (gm *GenerationManager) GenerateTiles(tm *TileManager, am *AssetManager) {
+	for i := range tm.storage {
+		tileX, tileY := tm.To2DIndex(i)
+		tm.Set(gm.RandomTile(tileX, tileY), tileX, tileY)
+	}
+}
+
+func (gm *GenerationManager) GenerateEntities(em *EntityManager, am *AssetManager) {
+	playerSpritesheet1 := &Spritesheet{
+		spriteWidth:  TileSize,
+		spriteHeight: TileSize,
+		source:       am.Image(TestEntitiesSpritesheetPath),
 	}
 
 	player1 := &Entity{
-		x:           0,
-		spritesheet: player1_spritesheet,
+		posX:        0,
+		spritesheet: playerSpritesheet1,
 		state:       EntityState{},
-		speed:       0.05,
+		speed:       1,
 	}
-	e.Add(player1)
+	em.Add(player1)
 
-	player2_spritesheet := &Spritesheet{
-		sprite_width:  TILE_SIZE,
-		sprite_height: TILE_SIZE,
-		offset_x:      16 * 3 * 1,
-		image:         a.Image(TEST_CHARACTER_SPRITESHEET),
+	playerSpritesheet2 := &Spritesheet{
+		spriteWidth:  TileSize,
+		spriteHeight: TileSize,
+		xOffset:      16 * 3 * 1,
+		source:       am.Image(TestEntitiesSpritesheetPath),
 	}
 
 	player2 := &Entity{
-		x:           16,
-		spritesheet: player2_spritesheet,
+		posX:        -1,
+		spritesheet: playerSpritesheet2,
 		state:       EntityState{},
-		speed:       0.10,
+		speed:       2,
 	}
 
-	e.Add(player2)
+	em.Add(player2)
 
-	player3_spritesheet := &Spritesheet{
-		sprite_width:  TILE_SIZE,
-		sprite_height: TILE_SIZE,
-		offset_x:      16 * 3 * 2,
-		image:         a.Image(TEST_CHARACTER_SPRITESHEET),
+	playerSpritesheet3 := &Spritesheet{
+		spriteWidth:  TileSize,
+		spriteHeight: TileSize,
+		xOffset:      16 * 3 * 2,
+		source:       am.Image(TestEntitiesSpritesheetPath),
 	}
 
 	player3 := &Entity{
-		x:           32,
-		spritesheet: player3_spritesheet,
+		posY:        1,
+		spritesheet: playerSpritesheet3,
 		state:       EntityState{},
-		speed:       0.25,
+		speed:       3,
 	}
 
-	e.Add(player3)
+	em.Add(player3)
 
-	player4_spritesheet := &Spritesheet{
-		sprite_width:  TILE_SIZE,
-		sprite_height: TILE_SIZE,
-		offset_x:      16 * 3 * 3,
-		image:         a.Image(TEST_CHARACTER_SPRITESHEET),
+	playerSpritesheet4 := &Spritesheet{
+		spriteWidth:  TileSize,
+		spriteHeight: TileSize,
+		xOffset:      16 * 3 * 3,
+		source:       am.Image(TestEntitiesSpritesheetPath),
 	}
 
 	player4 := &Entity{
-		x:           48,
-		spritesheet: player4_spritesheet,
+		posX:        -1,
+		posY:        1,
+		spritesheet: playerSpritesheet4,
 		state:       EntityState{},
-		speed:       0.5,
+		speed:       4,
 	}
 
-	e.Add(player4)
+	em.Add(player4)
 
 }

@@ -1,8 +1,8 @@
 package core
 
 const (
-	MAX_NEGATIVE_INTEGER = -2147483647
-	MAX_POSITIVE_INTEGER = 2147483647
+	MaxNegativeInteger = -2147483647
+	MaxPositiveInteger = 2147483647
 )
 
 // GENERAL

@@ -1,8 +1,9 @@
 package core
 
 type EntityManager struct {
-	storage map[int]*Entity
-	counter int
+	storage    map[int]*Entity
+	counter    int
+	coordScale float64
 }
 
 func NewEntityManager() EntityManager {
@@ -32,16 +33,37 @@ func (em *EntityManager) Remove(id int) {
 	delete(em.storage, id)
 }
 
-func (em *EntityManager) Update(g *Game) {
+func (em *EntityManager) Update(delta float64) {
 	for _, entity := range em.storage {
-		entity.Update(g)
+		em.UpdateEntity(entity, delta)
 	}
 }
 
-func (em *EntityManager) Draw(w *WindowManager) {
+// TODO move regular movement into the physics manager
+func (em *EntityManager) UpdateEntity(e *Entity, delta float64) {
+	e.velocityX = ClampFloat(e.velocityX, -SpeedLimit, SpeedLimit)
+	e.velocityY = ClampFloat(e.velocityY, -SpeedLimit, SpeedLimit)
+
+	e.posX += e.velocityX * delta
+	e.posY += e.velocityY * delta
+
+	e.velocityX = DecayToZero(e.velocityX, Friction*delta)
+	e.velocityY = DecayToZero(e.velocityY, Friction*delta)
+
+	if e.state.walking != 0 {
+		e.state.walking += 10 * e.speed
+	}
+
+}
+
+func (em EntityManager) DrawEntity(e Entity, dm *DrawManager) {
+	dm.DrawImage(e.Sprite(), e.posX*em.coordScale, e.posY*em.coordScale)
+}
+
+func (em *EntityManager) Draw(dm *DrawManager) {
 	// TODO: render entities into a texture like what tile manager does
 	// TODO: good enough for now
-	visible_region := w.VisibleRegion()
+	visibleRegion := dm.VisibleRegion()
 
 	for _, entity := range em.storage {
 		/*
@@ -50,8 +72,8 @@ func (em *EntityManager) Draw(w *WindowManager) {
 				continue
 			}
 		*/
-		if entity.ShouldDraw(&visible_region) {
-			entity.Draw(w)
+		if entity.ShouldDraw(&visibleRegion) {
+			em.DrawEntity(*entity, dm)
 		}
 
 	}

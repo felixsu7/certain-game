@@ -1,176 +1,189 @@
 package core
 
 import (
-	"errors"
 	"fmt"
 	"io/fs"
+	"math"
+	"math/rand/v2"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/ebitenutil"
 )
 
 const (
-	TILE_SIZE = 16
+	TileSize = 16
 
-	MAX_MAP_SIZE_X = 20
-	MAX_MAP_SIZE_Y = 15
+	LayoutHeight = 360
 
-	LAYOUT_HEIGHT = 360
-
-	WORLD_WIDTH  = 20
-	WORLD_HEIGHT = 20
-
-	TEST_CHARACTER_SPRITESHEET = "assets/16x16-RPG-characters/sprites/old-style/02-bard.png"
-	TEST_TILESET               = "assets/tile_set.png"
+	TestEntitiesSpritesheetPath = "assets/16x16-RPG-characters/sprites/old-style/02-bard.png"
+	TestTilesSpritesheetPath    = "assets/tile_set.png"
 )
 
 var (
-	TEST_RECT = NewMatrix2D(-125, 125, -125, 125)
+	MapRect = NewMatrix2D(-125, 125, -125, 125)
+	// MapRect = NewMatrix2D(-10, 10, -10, 10)
 
-	player_i    = 0
-	camera_lock = true
+	PlayerID   = 0
+	CameraLock = true
 
-	last_discarded = 0
-)
-
-const (
-	LEFT  = 0
-	RIGHT = 1
-	DOWN  = 2
-	UP    = 3
+	LastDiscardedTiles = 0
 )
 
 type Game struct {
-	assets  AssetManager
-	world   WorldManager
-	input   InputManager
-	time    TimeManager
-	audio   AudioManager
-	save    SaveManager
-	window  WindowManager
-	debug   DebugManager
-	scene   SceneManager
-	physics PhysicsManager
-	sprites SpriteManager
+	assets AssetManager
+	input  InputManager
+	time   TimeManager
+	audio  AudioManager
+	save   SaveManager
+	draw   DrawManager
+	debug  DebugManager
+	scene  SceneManager
+	sprite SpriteManager
+	state  StateManager
 }
 
 func (g *Game) init() error {
 	// TODO remove the need for assets manager
-	g.world.Init(&g.assets, &g.window)
+	g.state.world.Init(&g.assets, &g.draw)
+	g.draw.PositionCamera(0, 0) // FIXME properly setup initial camera pos
 	return nil
 }
 
 func (g *Game) Update() error {
-	g.time.Update()
+	dt := g.time.Update()
 	g.input.Update()
-	g.world.Update(g)
-	player := g.world.entities.Get(ClampInt(player_i, 0, 3))
+	g.state.world.Update(dt)
 
-	if g.input.JustControlled(BUTTON_X) {
-		player_i--
-		g.world.tiles.Refresh(&g.window)
+	player := g.state.world.entities.Get(ClampInt(PlayerID, 0, 3))
+
+	if g.input.JustControlled(ButtonX) {
+		PlayerID--
+		g.state.world.Refresh()
 	}
-	if g.input.JustControlled(BUTTON_Y) {
-		player_i++
-		g.world.tiles.Refresh(&g.window)
+	if g.input.JustControlled(ButtonY) {
+		PlayerID++
+		g.state.world.Refresh()
 	}
-	if g.input.JustControlled(BUTTON_Z) {
-		if camera_lock {
-			camera_lock = false
+	if g.input.JustControlled(ButtonZ) {
+		if CameraLock {
+			CameraLock = false
 		} else {
-			camera_lock = true
+			CameraLock = true
 		}
 	}
 
-	if g.input.JustControlled(BUTTON_A) {
+	if g.input.JustControlled(ButtonA) {
 		// DEBUG TODO
 		fmt.Println("START DUMP")
 		fmt.Println("Visible Region")
-		fmt.Println(g.window.VisibleRegion())
+		fmt.Println(g.draw.VisibleRegion())
 		fmt.Println("Window Size")
-		fmt.Println(g.window.window_width, g.window.window_height)
+		fmt.Println(g.draw.windowWidth, g.draw.windowHeight)
 		fmt.Println("Camera Coords")
-		fmt.Println(g.window.camera_x, g.window.camera_y)
+		fmt.Println(g.draw.cameraX, g.draw.cameraY)
 		fmt.Println("Camera Zoom")
-		fmt.Println(g.window.camera_zoom)
+		fmt.Println(g.draw.cameraZoom)
 		fmt.Println("Last Discarded Tiles")
-		fmt.Println(last_discarded)
+		fmt.Println(LastDiscardedTiles)
 		fmt.Println("Standing on")
-		fmt.Println(g.world.tiles.Get(int(player.x), int(player.y)))
-		fmt.Println(-float64(g.world.tiles.x_offset*g.world.tiles.tile_size), -float64(g.world.tiles.y_offset*g.world.tiles.tile_size))
-		fmt.Println(g.world.tiles.texture_cache.Bounds().Dx(), g.world.tiles.texture_cache.Bounds().Dy())
+		fmt.Println(g.state.world.tiles.Get(int(player.posX), int(player.posY)))
+		fmt.Println("Player coordinates")
+		fmt.Println(player.posX, player.posY)
+
+		fmt.Println(-float64(g.state.world.tiles.xOffset*g.state.world.tiles.tileSize), -float64(g.state.world.tiles.yOffset*g.state.world.tiles.tileSize))
+		fmt.Println(g.state.world.tiles.textureCache.Bounds().Dx(), g.state.world.tiles.textureCache.Bounds().Dy())
 	}
 
-	if g.input.JustControlled(BUTTON_B) {
-		if g.window.camera_zoom == 2.0 {
-			g.window.Zoom(1.0)
+	if g.input.JustControlled(ButtonB) {
+		if g.draw.cameraZoom == 2.0 {
+			g.draw.Zoom(1.0)
 		} else {
-			g.window.Zoom(0.5)
+			g.draw.Zoom(0.5)
 		}
-		g.world.tiles.Refresh(&g.window)
+		g.state.world.Refresh()
 	}
 
-	if g.input.JustControlled(BUTTON_C) {
-		if g.window.camera_zoom == 0.5 {
-			g.window.Zoom(1.0)
+	if g.input.JustControlled(ButtonC) {
+		if g.draw.cameraZoom == 0.5 {
+			g.draw.Zoom(1.0)
 		} else {
-			g.window.Zoom(2)
+			g.draw.Zoom(2)
 		}
-		g.world.tiles.Refresh(&g.window)
+		g.state.world.Refresh()
 	}
 
-	if g.input.JustControlled(BUTTON_F) {
+	if g.input.JustControlled(ButtonD) {
+		for _, entity := range g.state.world.entities.storage {
+			forceX := (rand.Float64() - 0.5) * 2
+			forceY := (rand.Float64() - 0.5) * 2
+
+			entity.Push(forceX*20, forceY*20)
+		}
+	}
+
+	if g.input.Controlling(ButtonE) {
+		for _, entity := range g.state.world.entities.storage {
+			deltaX := player.posX - entity.posX
+			deltaY := player.posY - entity.posY
+
+			deltaLength := math.Sqrt(deltaX*deltaX + deltaY*deltaY)
+
+			if deltaLength == 0.0 {
+				continue
+			}
+
+			forceX := deltaX / deltaLength
+			forceY := deltaY / deltaLength
+
+			fmt.Println(forceX, forceY)
+
+			entity.Push(forceX, forceY)
+		}
+	}
+
+	if g.input.JustControlled(ButtonF) {
 		if ebiten.IsFullscreen() {
 			ebiten.SetFullscreen(false)
 		} else {
 			ebiten.SetFullscreen(true)
 		}
-		g.world.tiles.Refresh(&g.window)
+		g.state.world.Refresh()
 	}
 
-	if g.input.JustControlled(DEBUG) {
-		return errors.New("Purposefully Exited.")
+	// TODO FIXME dont use InputManager's values
+	if g.input.Controlling(LeftDirection) {
+		player.Walk(LeftDirection)
+	}
+	if g.input.Controlling(RightDirection) {
+		player.Walk(RightDirection)
+	}
+	if g.input.Controlling(DownDirection) {
+		player.Walk(DownDirection)
+	}
+	if g.input.Controlling(UpDirection) {
+		player.Walk(UpDirection)
 	}
 
-	if g.input.Controlling(DIRECTION_LEFT) {
-		player.Walk(LEFT)
-	}
-	if g.input.Controlling(DIRECTION_RIGHT) {
-		player.Walk(RIGHT)
-	}
-	if g.input.Controlling(DIRECTION_DOWN) {
-		player.Walk(DOWN)
-	}
-	if g.input.Controlling(DIRECTION_UP) {
-		player.Walk(UP)
-	}
-
-	if player.x != g.window.camera_x || player.y != g.window.camera_y {
-		if camera_lock {
-			g.window.PositionCamera(player.x, player.y)
+	if player.posX != g.draw.cameraX || player.posY != g.draw.cameraY {
+		if CameraLock {
+			g.draw.PositionCamera(player.posX, player.posY)
 		}
-		g.world.tiles.Refresh(&g.window)
+		g.state.world.Refresh()
 	}
 
-	if g.input.Controlling(NOTHING) {
+	if g.input.Controlling(Nothing) {
 		player.state.walking = 0
 	}
-
-	/*
-		if g.time.framesPassed%20 == 0 {
-			player.UpdateAnimation()
-		}
-	*/
 
 	return nil
 }
 
 func (g *Game) Draw(screen *ebiten.Image) {
-	// TODO make RenderTo not needed in Game.Draw
-	g.window.RenderTo(screen)
-	g.world.Draw(&g.window)
+	// TODO make DrawTo not needed
+	g.draw.DrawTo(screen)
+	g.state.world.Draw(&g.draw)
 
-	// TODO DEBUG
+	// TODO use DebugManager
 	ebitenutil.DebugPrintAt(screen, fmt.Sprintf("FPS: %.01f", ebiten.ActualFPS()), 0, 0)
 	ebitenutil.DebugPrintAt(screen, fmt.Sprintf("TPS: %.01f", ebiten.ActualTPS()), 0, 16)
 
@@ -178,23 +191,30 @@ func (g *Game) Draw(screen *ebiten.Image) {
 
 func (g *Game) Layout(outsideWidth, outsideHeight int) (screenWidth, screenHeight int) {
 	ratio := float64(outsideWidth) / float64(outsideHeight)
-	return int(LAYOUT_HEIGHT * ratio), LAYOUT_HEIGHT
+	return int(LayoutHeight * ratio), LayoutHeight
 }
 
-func NewGame(assets fs.FS) Game {
+func NewGame(assetsFS fs.FS) Game {
 	g := Game{
-		assets:  NewAssetManager(assets),
-		input:   NewInputManager(),
-		time:    NewTimeManager(),
-		audio:   NewAudioManager(),
-		save:    NewSaveManager(),
-		debug:   NewDebugManager(),
-		scene:   NewSceneManager(),
-		physics: NewPhysicsManager(),
-		sprites: NewSpriteManager(),
+		assets: NewAssetManager(assetsFS),
+		input:  NewInputManager(),
+		time:   NewTimeManager(),
+		audio:  NewAudioManager(),
+		save:   NewSaveManager(),
+		debug:  NewDebugManager(),
+		scene:  NewSceneManager(),
+		sprite: NewSpriteManager(),
+		state:  NewStateManager(),
 	}
-	g.window = NewWindowManager(&g.sprites)
-	g.world = NewWorldManager(TEST_RECT, g.window.sprites)
+
+	// TODO FIXME good lord
+	g.draw = NewDrawManager(&g.sprite)
+	g.draw.coordScale = TileSize
+
+	g.state.world = NewWorldManager(MapRect, TileSize)
+
+	g.state.world.physics.time = &g.time
+
 	err := g.init()
 	if err != nil {
 		panic(err)

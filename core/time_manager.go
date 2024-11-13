@@ -1,22 +1,31 @@
 package core
 
-import "time"
+import (
+	"time"
+)
 
 type TimeManager struct {
 	firstUpdate  time.Time
 	lastUpdate   time.Time
 	framesPassed int
+	delta        float64
 }
 
 func NewTimeManager() TimeManager {
+	firstUpdate := time.Now()
 	return TimeManager{
-		firstUpdate: time.Now(),
+		firstUpdate: firstUpdate,
+		lastUpdate:  firstUpdate,
 	}
 }
 
-func (t *TimeManager) Update() float64 {
-	dt := time.Since(t.lastUpdate).Seconds()
-	t.lastUpdate = time.Now()
-	t.framesPassed++
-	return dt
+func (tm TimeManager) Delta() float64 {
+	return tm.delta
+}
+
+func (tm *TimeManager) Update() float64 {
+	tm.delta = time.Since(tm.lastUpdate).Seconds()
+	tm.lastUpdate = time.Now()
+	tm.framesPassed++
+	return tm.delta
 }

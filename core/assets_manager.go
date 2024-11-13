@@ -10,27 +10,27 @@ import (
 
 type AssetManager struct {
 	fs    fs.FS
-	store map[string]*ebiten.Image
+	cache map[string]*ebiten.Image
 }
 
 func NewAssetManager(fs fs.FS) AssetManager {
 	return AssetManager{
 		fs:    fs,
-		store: make(map[string]*ebiten.Image),
+		cache: make(map[string]*ebiten.Image),
 	}
 }
 
 func (am *AssetManager) Image(path string) *ebiten.Image {
-	raw_file, err := am.fs.Open(path)
+	rawFile, err := am.fs.Open(path)
 	if err != nil {
 		panic(err)
 	}
 
-	raw_image, _, err := image.Decode(raw_file)
+	rawImage, _, err := image.Decode(rawFile)
 	if err != nil {
 		panic(err)
 	}
 
-	am.store[path] = ebiten.NewImageFromImage(raw_image)
-	return am.store[path]
+	am.cache[path] = ebiten.NewImageFromImage(rawImage)
+	return am.cache[path]
 }

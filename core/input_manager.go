@@ -6,31 +6,31 @@ import (
 )
 
 const (
-	UNMAPPED      = -1
-	NOTHING       = 0
-	ANYTHING      = 1
-	SHIFT         = 2
-	MAIN_BUTTON_X = 3
-	MAIN_BUTTON_Y = 4
-	DEBUG         = 9
+	Unmapped      = -1
+	Nothing       = 0
+	Anything      = 1
+	Shift         = 2
+	MainButton    = 3
+	AltMainButton = 4
+	Debug         = 9
 
-	DIRECTION_LEFT  = 11
-	DIRECTION_RIGHT = 12
-	DIRECTION_DOWN  = 13
-	DIRECTION_UP    = 14
+	LeftDirection  = 11
+	RightDirection = 12
+	DownDirection  = 13
+	UpDirection    = 14
 
-	BUTTON_X = 21
-	BUTTON_Y = 22
-	BUTTON_Z = 23
-	BUTTON_A = 24
-	BUTTON_B = 25
-	BUTTON_C = 26
-	BUTTON_D = 27
-	BUTTON_E = 28
-	BUTTON_F = 29
+	ButtonX = 21
+	ButtonY = 22
+	ButtonZ = 23
+	ButtonA = 24
+	ButtonB = 25
+	ButtonC = 26
+	ButtonD = 27
+	ButtonE = 28
+	ButtonF = 29
 
-	ZOOM_IN  = 31
-	ZOOM_OUT = 32
+	ZoomIn  = 31
+	ZoomOut = 32
 )
 
 type KeyBuffer map[ebiten.Key]int
@@ -38,80 +38,81 @@ type KeyBuffer map[ebiten.Key]int
 type InputManager struct {
 	keyBuffer KeyBuffer
 	// TODO make keymapping here
-	keymap map[int]int
+	keymappings map[ebiten.Key]int
 }
 
 func NewInputManager() InputManager {
 	return InputManager{
-		keyBuffer: make(map[ebiten.Key]int),
+		keyBuffer:   make(map[ebiten.Key]int),
+		keymappings: make(map[ebiten.Key]int),
 	}
 }
 
-func (i *InputManager) Update() {
+func (im *InputManager) Update() {
 	pressedKeys := make([]ebiten.Key, 0)
 	pressedKeys = inpututil.AppendPressedKeys(pressedKeys)
 	newKeyBuffer := make(map[ebiten.Key]int)
 	for _, key := range pressedKeys {
-		newKeyBuffer[ebiten.Key(key)] = i.keyBuffer[ebiten.Key(key)] + 1
+		newKeyBuffer[ebiten.Key(key)] = im.keyBuffer[ebiten.Key(key)] + 1
 	}
-	i.keyBuffer = newKeyBuffer
+	im.keyBuffer = newKeyBuffer
 }
 
-func (i InputManager) Map(control int) int {
+func (im InputManager) Map(control int) int {
 	// TODO: make it mobile friendly and keymapping
 	switch control {
-	case SHIFT:
-		return i.keyBuffer[ebiten.KeyShift]
-	case DEBUG:
-		return i.keyBuffer[ebiten.KeyG]
-	case MAIN_BUTTON_X:
-		return i.keyBuffer[ebiten.KeyEnter]
-	case MAIN_BUTTON_Y:
-		return i.keyBuffer[ebiten.KeySpace]
-	case DIRECTION_LEFT:
-		return i.keyBuffer[ebiten.KeyA]
-	case DIRECTION_RIGHT:
-		return i.keyBuffer[ebiten.KeyD]
-	case DIRECTION_DOWN:
-		return i.keyBuffer[ebiten.KeyS]
-	case DIRECTION_UP:
-		return i.keyBuffer[ebiten.KeyW]
-	case BUTTON_X:
-		return i.keyBuffer[ebiten.KeyQ]
-	case BUTTON_Y:
-		return i.keyBuffer[ebiten.KeyE]
-	case BUTTON_Z:
-		return i.keyBuffer[ebiten.KeyR]
-	case BUTTON_A:
-		return i.keyBuffer[ebiten.KeyI]
-	case BUTTON_B:
-		return i.keyBuffer[ebiten.KeyO]
-	case BUTTON_C:
-		return i.keyBuffer[ebiten.KeyP]
-	case BUTTON_D:
-		return i.keyBuffer[ebiten.KeyZ]
-	case BUTTON_E:
-		return i.keyBuffer[ebiten.KeyX]
-	case BUTTON_F:
-		return i.keyBuffer[ebiten.KeyC]
-	case ZOOM_IN:
-		return UNMAPPED
-	case ZOOM_OUT:
-		return UNMAPPED
+	case Shift:
+		return im.keyBuffer[ebiten.KeyShift]
+	case Debug:
+		return im.keyBuffer[ebiten.KeyG]
+	case MainButton:
+		return im.keyBuffer[ebiten.KeyEnter]
+	case AltMainButton:
+		return im.keyBuffer[ebiten.KeySpace]
+	case LeftDirection:
+		return im.keyBuffer[ebiten.KeyA]
+	case RightDirection:
+		return im.keyBuffer[ebiten.KeyD]
+	case DownDirection:
+		return im.keyBuffer[ebiten.KeyS]
+	case UpDirection:
+		return im.keyBuffer[ebiten.KeyW]
+	case ButtonX:
+		return im.keyBuffer[ebiten.KeyQ]
+	case ButtonY:
+		return im.keyBuffer[ebiten.KeyE]
+	case ButtonZ:
+		return im.keyBuffer[ebiten.KeyR]
+	case ButtonA:
+		return im.keyBuffer[ebiten.KeyI]
+	case ButtonB:
+		return im.keyBuffer[ebiten.KeyO]
+	case ButtonC:
+		return im.keyBuffer[ebiten.KeyP]
+	case ButtonD:
+		return im.keyBuffer[ebiten.KeyZ]
+	case ButtonE:
+		return im.keyBuffer[ebiten.KeyX]
+	case ButtonF:
+		return im.keyBuffer[ebiten.KeyC]
+	case ZoomIn:
+		return Unmapped
+	case ZoomOut:
+		return Unmapped
 	}
-	return UNMAPPED
+	return Unmapped
 }
 
-func (i InputManager) Controlling(control int) bool {
+func (im InputManager) Controlling(control int) bool {
 	switch control {
-	case NOTHING:
-		return len(i.keyBuffer) == 0
-	case ANYTHING:
-		return len(i.keyBuffer) != 0
+	case Nothing:
+		return len(im.keyBuffer) == 0
+	case Anything:
+		return len(im.keyBuffer) != 0
 	}
-	return i.Map(control) != 0
+	return im.Map(control) != 0
 }
 
-func (i *InputManager) JustControlled(control int) bool {
-	return i.Map(control) == 1
+func (im *InputManager) JustControlled(control int) bool {
+	return im.Map(control) == 1
 }

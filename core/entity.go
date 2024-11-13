@@ -4,24 +4,18 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 )
 
-const (
-	FRICTION    = 0.05
-	SPEED_LIMIT = 0.2
-)
-
 type EntityState struct {
 	walking   float64
 	direction int
 }
 
 type Entity struct {
-	kind        int
-	x           float64
-	y           float64
-	velocity_x  float64
-	velocity_y  float64
-	accel_x     float64
-	accel_y     float64
+	kind      int
+	posX      float64
+	posY      float64
+	velocityX float64
+	velocityY float64
+	// TODO maybe bring back acceleration and make them decay instead of zeroing them at the end
 	speed       float64
 	spritesheet *Spritesheet
 	state       EntityState
@@ -38,52 +32,14 @@ func NewEntity(x, y float64, spritesheet *Spritesheet) Entity {
 }
 */
 
-func (e Entity) Draw(w *WindowManager) {
-	w.DrawImage(e.Sprite(), e.x-float64(e.spritesheet.sprite_width)/2, e.y-float64(e.spritesheet.sprite_height)/2)
-
-	// w.DrawImage(e.Sprite(), e.x, e.y, ENTITY_LAYER)
-}
-
-func (e *Entity) Update(g *Game) {
-	e.velocity_x = ClampFloat(e.velocity_x+e.accel_x, -SPEED_LIMIT, SPEED_LIMIT)
-	e.velocity_y = ClampFloat(e.velocity_y+e.accel_y, -SPEED_LIMIT, SPEED_LIMIT)
-
-	e.x += e.velocity_x * TILE_SIZE
-	e.y += e.velocity_y * TILE_SIZE
-
-	e.velocity_x = DecayToZero(e.velocity_x, FRICTION)
-	e.velocity_y = DecayToZero(e.velocity_y, FRICTION)
-
-	e.accel_x = 0
-	e.accel_y = 0
-
-	if e.state.walking != 0 {
-		e.state.walking += 10 * e.speed
-	}
-
-}
-
 func (e Entity) ShouldDraw(r *Matrix2D) bool {
 	// TODO FIXME for now...
 	return true
 }
 
-// TODO
-/*
-func (e *DefaultEntity) UpdateAnimation() {
-	if e.state.walking != 0 {
-		e.state.walking++
-		if e.state.walking > 89 {
-			e.state.walking = 1
-
-		}
-	}
-}
-*/
-
 func (e *Entity) Push(x, y float64) {
-	e.accel_x += x
-	e.accel_y += y
+	e.velocityX += x
+	e.velocityY += y
 }
 
 func (e Entity) Sprite() *ebiten.Image {
@@ -96,27 +52,20 @@ func (e Entity) Sprite() *ebiten.Image {
 			walking = 1
 		}
 	}
-	/*
-		switch walking {
-		case 0:
-			walking = 0
-		case 1:
-			walking = -1
-		case 2:
-			walking = 1
-		}
-	*/
 
 	switch e.state.direction {
 	// TODO: make flexible variant
-	case LEFT:
+	case LeftDirection:
 		return e.spritesheet.SpriteXY(1+walking, 1)
-	case RIGHT:
+	case RightDirection:
 		return e.spritesheet.SpriteXY(1+walking, 2)
-	case DOWN:
+	case DownDirection:
 		return e.spritesheet.SpriteXY(1+walking, 0)
-	case UP:
+	case UpDirection:
 		return e.spritesheet.SpriteXY(1+walking, 3)
+	// TODO FIXME edge case moment (initial entity state) or just dont use input mapping values lol
+	case 0:
+		return e.spritesheet.SpriteXY(1+walking, 0)
 	}
 	return nil
 }
@@ -126,13 +75,14 @@ func (e *Entity) Walk(direction int) {
 		e.state.walking = 1
 	}
 	switch direction {
-	case LEFT:
+	// TODO FIXME dont use input mapping values
+	case LeftDirection:
 		e.Push(-e.speed, 0)
-	case RIGHT:
+	case RightDirection:
 		e.Push(e.speed, 0)
-	case DOWN:
+	case DownDirection:
 		e.Push(0, e.speed)
-	case UP:
+	case UpDirection:
 		e.Push(0, -e.speed)
 	}
 

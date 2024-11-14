@@ -10,15 +10,20 @@ type EntityState struct {
 }
 
 type Entity struct {
-	kind      int
-	posX      float64
-	posY      float64
-	velocityX float64
-	velocityY float64
+	id                 int
+	kind               int
+	hasDefaultBehavior bool
+	posX               float64
+	posY               float64
+	velocityX          float64
+	velocityY          float64
+	friction           float64
+	speedLimit         float64
 	// TODO maybe bring back acceleration and make them decay instead of zeroing them at the end
 	speed       float64
 	spritesheet *Spritesheet
-	state       EntityState
+	// TODO how do you make this flexible?
+	state EntityState
 }
 
 /*
@@ -37,12 +42,17 @@ func (e Entity) ShouldDraw(r *Matrix2D) bool {
 	return true
 }
 
+func (e *Entity) Move(x, y float64) {
+	e.posX += x
+	e.posY += y
+}
+
 func (e *Entity) Push(x, y float64) {
 	e.velocityX += x
 	e.velocityY += y
 }
 
-func (e Entity) Sprite() *ebiten.Image {
+func DefaultPlayerSpriteFunc(e *Entity) *ebiten.Image {
 	// TODO FIXME do better
 	walking := int(e.state.walking)
 	if walking != 0 {

@@ -53,9 +53,9 @@ func (wm *WorldManager) Refresh() {
 	wm.forceRedraw = true
 }
 
-func (wm *WorldManager) Update(delta float64) {
+func (wm *WorldManager) Update(dt float64, sm *StateManager) {
 	wm.tiles.Update()
-	wm.entities.Update(delta)
+	wm.entities.Update(dt, sm)
 }
 
 func (wm *WorldManager) Draw(dm *DrawManager) {

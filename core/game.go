@@ -52,7 +52,7 @@ func (g *Game) init() error {
 func (g *Game) Update() error {
 	dt := g.time.Update()
 	g.input.Update()
-	g.state.world.Update(dt)
+	g.state.world.Update(dt, &g.state)
 
 	player := g.state.world.entities.Get(ClampInt(PlayerID, 0, 3))
 
@@ -135,8 +135,6 @@ func (g *Game) Update() error {
 			forceX := deltaX / deltaLength
 			forceY := deltaY / deltaLength
 
-			fmt.Println(forceX, forceY)
-
 			entity.Push(forceX, forceY)
 		}
 	}
@@ -180,13 +178,13 @@ func (g *Game) Update() error {
 
 func (g *Game) Draw(screen *ebiten.Image) {
 	// TODO make DrawTo not needed
+
 	g.draw.DrawTo(screen)
 	g.state.world.Draw(&g.draw)
 
 	// TODO use DebugManager
 	ebitenutil.DebugPrintAt(screen, fmt.Sprintf("FPS: %.01f", ebiten.ActualFPS()), 0, 0)
 	ebitenutil.DebugPrintAt(screen, fmt.Sprintf("TPS: %.01f", ebiten.ActualTPS()), 0, 16)
-
 }
 
 func (g *Game) Layout(outsideWidth, outsideHeight int) (screenWidth, screenHeight int) {

@@ -2,6 +2,8 @@ package core
 
 import (
 	"math/rand/v2"
+
+	"github.com/hajimehoshi/ebiten/v2"
 )
 
 type GenerationManager struct {
@@ -27,67 +29,55 @@ func (gm *GenerationManager) GenerateTiles(tm *TileManager, am *AssetManager) {
 }
 
 func (gm *GenerationManager) GenerateEntities(em *EntityManager, am *AssetManager) {
-	playerSpritesheet1 := &Spritesheet{
+	playerSpritesheetSource := am.Image(TestEntitiesSpritesheetPath)
+	// TODO helper functions for new entities
+	playerSpritesheet1 := helperMakePlayerSpritesheet(playerSpritesheetSource, 0)
+	player1 := em.helperMakePlayer(&playerSpritesheet1, 1, 50)
+	em.Add(&player1)
+
+	playerSpritesheet2 := helperMakePlayerSpritesheet(playerSpritesheetSource, 1)
+	player2 := em.helperMakePlayer(&playerSpritesheet2, 2, 50)
+	em.Add(&player2)
+
+	playerSpritesheet3 := helperMakePlayerSpritesheet(playerSpritesheetSource, 2)
+	player3 := em.helperMakePlayer(&playerSpritesheet3, 3, 50)
+	em.Add(&player3)
+
+	playerSpritesheet4 := helperMakePlayerSpritesheet(playerSpritesheetSource, 3)
+	player4 := em.helperMakePlayer(&playerSpritesheet4, 4, 50)
+	em.Add(&player4)
+
+	// FIXME the 1 here is the kind
+	em.SetBehaviorFunc(1, func(e *Entity, sm *StateManager) {
+		if e.state.walking != 0 {
+			e.state.walking += 1.25 * e.speed
+		}
+	})
+
+	em.SetSpriteFunc(1, DefaultPlayerSpriteFunc)
+}
+
+// TODO FIXME not here
+func helperMakePlayerSpritesheet(source *ebiten.Image, kind int) Spritesheet {
+	return Spritesheet{
 		spriteWidth:  TileSize,
 		spriteHeight: TileSize,
-		source:       am.Image(TestEntitiesSpritesheetPath),
+		xOffset:      16 * 3 * kind,
+		source:       source,
 	}
+}
 
-	player1 := &Entity{
-		posX:        0,
-		spritesheet: playerSpritesheet1,
-		state:       EntityState{},
-		speed:       1,
+// TODO FIXME not here
+func (em *EntityManager) helperMakePlayer(spritesheet *Spritesheet, speed, friction float64) Entity {
+	return Entity{
+		posX:               float64(em.counter),
+		posY:               float64(em.counter),
+		kind:               1,
+		spritesheet:        spritesheet,
+		state:              EntityState{},
+		speed:              speed,
+		speedLimit:         5,
+		friction:           friction,
+		hasDefaultBehavior: true,
 	}
-	em.Add(player1)
-
-	playerSpritesheet2 := &Spritesheet{
-		spriteWidth:  TileSize,
-		spriteHeight: TileSize,
-		xOffset:      16 * 3 * 1,
-		source:       am.Image(TestEntitiesSpritesheetPath),
-	}
-
-	player2 := &Entity{
-		posX:        -1,
-		spritesheet: playerSpritesheet2,
-		state:       EntityState{},
-		speed:       2,
-	}
-
-	em.Add(player2)
-
-	playerSpritesheet3 := &Spritesheet{
-		spriteWidth:  TileSize,
-		spriteHeight: TileSize,
-		xOffset:      16 * 3 * 2,
-		source:       am.Image(TestEntitiesSpritesheetPath),
-	}
-
-	player3 := &Entity{
-		posY:        1,
-		spritesheet: playerSpritesheet3,
-		state:       EntityState{},
-		speed:       3,
-	}
-
-	em.Add(player3)
-
-	playerSpritesheet4 := &Spritesheet{
-		spriteWidth:  TileSize,
-		spriteHeight: TileSize,
-		xOffset:      16 * 3 * 3,
-		source:       am.Image(TestEntitiesSpritesheetPath),
-	}
-
-	player4 := &Entity{
-		posX:        -1,
-		posY:        1,
-		spritesheet: playerSpritesheet4,
-		state:       EntityState{},
-		speed:       4,
-	}
-
-	em.Add(player4)
-
 }

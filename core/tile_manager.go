@@ -1,8 +1,6 @@
 package core
 
 import (
-	"fmt"
-
 	"github.com/hajimehoshi/ebiten/v2"
 )
 
@@ -58,7 +56,6 @@ func (tm TileManager) Get(x, y int) int {
 
 func (tm TileManager) Fill(tile int, rect Matrix2D) {
 	x0, x1, y0, y1 := rect.AsInts()
-	fmt.Print(rect)
 
 	for y := y0; y < y1; y++ {
 		for x := x0; x < x1; x++ {

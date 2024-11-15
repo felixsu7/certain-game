@@ -51,6 +51,28 @@ func (dm *DrawManager) Zoom(factor float64) {
 
 }
 
+func (dm *DrawManager) ZoomIn() {
+	if MinCameraZoom > dm.cameraZoom {
+		return
+	}
+	if dm.cameraZoom > 1.0 {
+		dm.cameraZoom = float64(int(dm.cameraZoom)) - 1.0
+		return
+	}
+	dm.cameraZoom /= 2
+}
+
+func (dm *DrawManager) ZoomOut() {
+	if MaxCameraZoom < dm.cameraZoom {
+		return
+	}
+	if dm.cameraZoom > 0.5 && 1.0 > dm.cameraZoom {
+		dm.cameraZoom = 1.0
+		return
+	}
+	dm.cameraZoom += 1.0
+}
+
 func (dm *DrawManager) DrawImage(image *ebiten.Image, x, y float64) {
 	op := &ebiten.DrawImageOptions{}
 	op.GeoM.Scale(dm.cameraZoom, dm.cameraZoom)                             // size

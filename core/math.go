@@ -1,5 +1,7 @@
 package core
 
+import "math"
+
 const (
 	MaxNegativeInteger = -2147483647
 	MaxPositiveInteger = 2147483647
@@ -65,6 +67,16 @@ func DecayToZero(v, d float64) float64 {
 		return ClampFloat(v+d, v, 0)
 	}
 	return 0.0
+}
+
+// VECTOR FUNCTIONS
+
+func VectorDot(x, y float64) float64 {
+	return x*x + y*y
+}
+
+func VectorLength(x, y float64) float64 {
+	return math.Sqrt(x*x + y*y)
 }
 
 // MATRIX

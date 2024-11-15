@@ -1,12 +1,16 @@
 package core
 
 import (
+	"fmt"
+
 	"github.com/hajimehoshi/ebiten/v2"
 )
 
 type EntityState struct {
-	walking   float64
-	direction int
+	walking          float64
+	generalDirection int
+	startMoving      float64
+	stopMoving       float64
 }
 
 type Entity struct {
@@ -52,7 +56,36 @@ func (e *Entity) Push(x, y float64) {
 	e.velocityY += y
 }
 
-func DefaultPlayerSpriteFunc(e *Entity) *ebiten.Image {
+func DefaultNPCSpriteFunc(e *Entity, sm *SpriteManager) *ebiten.Image {
+	// TODO FIXME do better
+	walking := int(e.state.walking)
+	spritesheet := sm.Get(1)
+	if walking != 0 {
+		if walking%30 > 15 {
+			walking = -1
+		} else {
+			walking = 1
+		}
+	}
+
+	switch e.state.generalDirection {
+	// TODO: make flexible variant
+	case LeftDirection:
+		return spritesheet.SpriteXY(1+walking, 1)
+	case RightDirection:
+		return spritesheet.SpriteXY(1+walking, 2)
+	case DownDirection:
+		return spritesheet.SpriteXY(1+walking, 0)
+	case UpDirection:
+		return spritesheet.SpriteXY(1+walking, 3)
+	// TODO FIXME edge case moment (initial entity state) or just dont use input mapping values lol
+	case 0:
+		return spritesheet.SpriteXY(1+walking, 0)
+	}
+	return nil
+}
+
+func DefaultPlayerSpriteFunc(e *Entity, sm *SpriteManager) *ebiten.Image {
 	// TODO FIXME do better
 	walking := int(e.state.walking)
 	if walking != 0 {
@@ -63,7 +96,7 @@ func DefaultPlayerSpriteFunc(e *Entity) *ebiten.Image {
 		}
 	}
 
-	switch e.state.direction {
+	switch e.state.generalDirection {
 	// TODO: make flexible variant
 	case LeftDirection:
 		return e.spritesheet.SpriteXY(1+walking, 1)
@@ -96,5 +129,28 @@ func (e *Entity) Walk(direction int) {
 		e.Push(0, -e.speed)
 	}
 
-	e.state.direction = direction
+	e.state.generalDirection = direction
+}
+
+func BasicNPCBehavior(e *Entity, delta float64, state *StateManager) {
+	if e.state.startMoving <= 0.0 && e.state.stopMoving <= 0.0 {
+		e.state.startMoving = float64(DEFAULT_PRNG.IntRanged(0, 100)) / 10
+		e.state.stopMoving = float64(DEFAULT_PRNG.IntRanged(0, 50)) / 10
+		e.state.generalDirection = DEFAULT_PRNG.IntRanged(11, 14) // FIXME when generalDirection stops using input mapping values
+		fmt.Println(e.state.generalDirection)
+		return
+	}
+	if e.state.stopMoving > 0.0 {
+		e.state.stopMoving -= delta * e.speed
+		e.Walk(e.state.generalDirection)
+
+		if e.state.walking != 0 {
+			e.state.walking += 1.25 * e.speed
+		}
+		return
+	}
+	if e.state.startMoving > 0.0 {
+		e.state.startMoving -= delta
+		e.state.walking = 0
+	}
 }

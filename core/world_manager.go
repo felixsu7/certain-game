@@ -22,7 +22,7 @@ func NewWorldManager(mapRect Matrix2D, tileSize int) WorldManager {
 		worldHeight: tm.height,
 		tiles:       tm,
 		entities:    em,
-		gen:         NewGenerationManager(),
+		gen:         NewGenerationManager(DEFAULT_PRNG.IntRanged(0, MaxPositiveInteger)),
 		physics:     NewPhysicsManager(),
 		forceRedraw: true,
 		coordScale:  float64(tileSize),

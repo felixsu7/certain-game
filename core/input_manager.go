@@ -6,13 +6,11 @@ import (
 )
 
 const (
-	Unmapped      = -1
-	Nothing       = 0
-	Anything      = 1
-	Shift         = 2
-	MainButton    = 3
-	AltMainButton = 4
-	Debug         = 9
+	Unmapped = -1
+	Nothing  = 0
+	Anything = 1
+	Shift    = 2
+	Debug    = 9
 
 	LeftDirection  = 11
 	RightDirection = 12
@@ -22,53 +20,71 @@ const (
 	ButtonX = 21
 	ButtonY = 22
 	ButtonZ = 23
+
 	ButtonA = 24
 	ButtonB = 25
 	ButtonC = 26
 	ButtonD = 27
 	ButtonE = 28
 	ButtonF = 29
-
-	ZoomIn  = 31
-	ZoomOut = 32
 )
 
-type KeyBuffer map[ebiten.Key]int
-
 type InputManager struct {
-	keyBuffer KeyBuffer
-	// TODO make keymapping here
+	keyBuffer   map[int]int
 	keymappings map[ebiten.Key]int
 }
 
 func NewInputManager() InputManager {
 	return InputManager{
-		keyBuffer:   make(map[ebiten.Key]int),
+		keyBuffer:   make(map[int]int),
 		keymappings: make(map[ebiten.Key]int),
 	}
+}
+
+func (im *InputManager) SetKeymap(key ebiten.Key, control int) {
+	im.keymappings[key] = control
+}
+
+func (im *InputManager) SetupDefaultKeymappings() {
+	im.SetKeymap(ebiten.KeyShift, Shift)
+	im.SetKeymap(ebiten.Key0, Debug)
+	im.SetKeymap(ebiten.KeyA, LeftDirection)
+	im.SetKeymap(ebiten.KeyD, RightDirection)
+	im.SetKeymap(ebiten.KeyS, DownDirection)
+	im.SetKeymap(ebiten.KeyW, UpDirection)
+	im.SetKeymap(ebiten.KeyX, ButtonX)
+	im.SetKeymap(ebiten.KeyY, ButtonY)
+	im.SetKeymap(ebiten.KeyZ, ButtonZ)
+	im.SetKeymap(ebiten.KeyI, ButtonA)
+	im.SetKeymap(ebiten.KeyO, ButtonB)
+	im.SetKeymap(ebiten.KeyP, ButtonC)
+	im.SetKeymap(ebiten.KeyJ, ButtonD)
+	im.SetKeymap(ebiten.KeyK, ButtonE)
+	im.SetKeymap(ebiten.KeyL, ButtonF)
 }
 
 func (im *InputManager) Update() {
 	pressedKeys := make([]ebiten.Key, 0)
 	pressedKeys = inpututil.AppendPressedKeys(pressedKeys)
-	newKeyBuffer := make(map[ebiten.Key]int)
+	newKeyBuffer := make(map[int]int)
 	for _, key := range pressedKeys {
-		newKeyBuffer[ebiten.Key(key)] = im.keyBuffer[ebiten.Key(key)] + 1
+		control, exists := im.keymappings[key]
+		if exists {
+			newKeyBuffer[control] = im.keyBuffer[control] + 1
+		}
 	}
 	im.keyBuffer = newKeyBuffer
 }
 
+/*
 func (im InputManager) Map(control int) int {
-	// TODO: make it mobile friendly and keymapping
+	// TODO: make it mobile friendly
+
 	switch control {
 	case Shift:
 		return im.keyBuffer[ebiten.KeyShift]
 	case Debug:
 		return im.keyBuffer[ebiten.KeyG]
-	case MainButton:
-		return im.keyBuffer[ebiten.KeyEnter]
-	case AltMainButton:
-		return im.keyBuffer[ebiten.KeySpace]
 	case LeftDirection:
 		return im.keyBuffer[ebiten.KeyA]
 	case RightDirection:
@@ -102,6 +118,7 @@ func (im InputManager) Map(control int) int {
 	}
 	return Unmapped
 }
+*/
 
 func (im InputManager) Controlling(control int) bool {
 	switch control {
@@ -110,9 +127,9 @@ func (im InputManager) Controlling(control int) bool {
 	case Anything:
 		return len(im.keyBuffer) != 0
 	}
-	return im.Map(control) != 0
+	return im.keyBuffer[control] != 0
 }
 
 func (im *InputManager) JustControlled(control int) bool {
-	return im.Map(control) == 1
+	return im.keyBuffer[control] == 1
 }

@@ -3,7 +3,6 @@ package core
 import (
 	"fmt"
 	"io/fs"
-	"math"
 	"math/rand/v2"
 
 	"github.com/hajimehoshi/ebiten/v2"
@@ -40,12 +39,16 @@ type Game struct {
 	scene  SceneManager
 	sprite SpriteManager
 	state  StateManager
+	random RandomManager
 }
 
 func (g *Game) init() error {
 	// TODO remove the need for assets manager
 	g.state.world.Init(&g.assets, &g.draw)
+	npcEntitySpritesheet := helperMakePlayerSpritesheet(g.assets.Image(TestEntitiesSpritesheetPath), 0)
+	g.sprite.Set(1, &npcEntitySpritesheet)
 	g.draw.PositionCamera(0, 0) // FIXME properly setup initial camera pos
+	g.input.SetupDefaultKeymappings()
 	return nil
 }
 
@@ -54,16 +57,17 @@ func (g *Game) Update() error {
 	g.input.Update()
 	g.state.world.Update(dt, &g.state)
 
-	player := g.state.world.entities.Get(ClampInt(PlayerID, 0, 3))
+	player := g.state.world.entities.Get(PlayerID)
 
-	if g.input.JustControlled(ButtonX) {
+	if g.input.JustControlled(ButtonB) {
 		PlayerID--
-		g.state.world.Refresh()
 	}
-	if g.input.JustControlled(ButtonY) {
+	if g.input.JustControlled(ButtonC) {
 		PlayerID++
-		g.state.world.Refresh()
 	}
+
+	PlayerID = ClampInt(PlayerID, 0, 3)
+
 	if g.input.JustControlled(ButtonZ) {
 		if CameraLock {
 			CameraLock = false
@@ -73,60 +77,53 @@ func (g *Game) Update() error {
 	}
 
 	if g.input.JustControlled(ButtonA) {
-		// DEBUG TODO
-		fmt.Println("START DUMP")
-		fmt.Println("Visible Region")
-		fmt.Println(g.draw.VisibleRegion())
-		fmt.Println("Window Size")
-		fmt.Println(g.draw.windowWidth, g.draw.windowHeight)
-		fmt.Println("Camera Coords")
-		fmt.Println(g.draw.cameraX, g.draw.cameraY)
-		fmt.Println("Camera Zoom")
-		fmt.Println(g.draw.cameraZoom)
-		fmt.Println("Last Discarded Tiles")
-		fmt.Println(LastDiscardedTiles)
-		fmt.Println("Standing on")
-		fmt.Println(g.state.world.tiles.Get(int(player.posX), int(player.posY)))
-		fmt.Println("Player coordinates")
-		fmt.Println(player.posX, player.posY)
+		/*
+			fmt.Println("START DUMP")
+			fmt.Println("Visible Region")
+			fmt.Println(g.draw.VisibleRegion())
+			fmt.Println("Window Size")
+			fmt.Println(g.draw.windowWidth, g.draw.windowHeight)
+			fmt.Println("Camera Coords")
+			fmt.Println(g.draw.cameraX, g.draw.cameraY)
+			fmt.Println("Camera Zoom")
+			fmt.Println(g.draw.cameraZoom)
+			fmt.Println("Last Discarded Tiles")
+			fmt.Println(LastDiscardedTiles)
+			fmt.Println("Standing on")
+			fmt.Println(g.state.world.tiles.Get(int(player.posX), int(player.posY)))
+			fmt.Println("Player coordinates")
+			fmt.Println(player.posX, player.posY)
 
-		fmt.Println(-float64(g.state.world.tiles.xOffset*g.state.world.tiles.tileSize), -float64(g.state.world.tiles.yOffset*g.state.world.tiles.tileSize))
-		fmt.Println(g.state.world.tiles.textureCache.Bounds().Dx(), g.state.world.tiles.textureCache.Bounds().Dy())
+			fmt.Println(-float64(g.state.world.tiles.xOffset*g.state.world.tiles.tileSize), -float64(g.state.world.tiles.yOffset*g.state.world.tiles.tileSize))
+			fmt.Println(g.state.world.tiles.textureCache.Bounds().Dx(), g.state.world.tiles.textureCache.Bounds().Dy())
+		*/
 	}
 
-	if g.input.JustControlled(ButtonB) {
-		if g.draw.cameraZoom == 2.0 {
-			g.draw.Zoom(1.0)
-		} else {
-			g.draw.Zoom(0.5)
-		}
-		g.state.world.Refresh()
+	if g.input.JustControlled(ButtonE) {
+		g.draw.ZoomIn()
+		g.Refresh()
 	}
 
-	if g.input.JustControlled(ButtonC) {
-		if g.draw.cameraZoom == 0.5 {
-			g.draw.Zoom(1.0)
-		} else {
-			g.draw.Zoom(2)
-		}
-		g.state.world.Refresh()
+	if g.input.JustControlled(ButtonF) {
+		g.draw.ZoomOut()
+		g.Refresh()
 	}
 
-	if g.input.JustControlled(ButtonD) {
+	if g.input.JustControlled(ButtonA) {
 		for _, entity := range g.state.world.entities.storage {
-			forceX := (rand.Float64() - 0.5) * 2
-			forceY := (rand.Float64() - 0.5) * 2
+			forceX := (g.random.Float() - 0.5) * 2
+			forceY := (g.random.Float() - 0.5) * 2
 
 			entity.Push(forceX*20, forceY*20)
 		}
 	}
 
-	if g.input.Controlling(ButtonE) {
+	if g.input.Controlling(ButtonD) {
 		for _, entity := range g.state.world.entities.storage {
 			deltaX := player.posX - entity.posX
 			deltaY := player.posY - entity.posY
 
-			deltaLength := math.Sqrt(deltaX*deltaX + deltaY*deltaY)
+			deltaLength := VectorLength(deltaX, deltaY)
 
 			if deltaLength == 0.0 {
 				continue
@@ -139,13 +136,19 @@ func (g *Game) Update() error {
 		}
 	}
 
-	if g.input.JustControlled(ButtonF) {
+	if g.input.JustControlled(ButtonY) {
 		if ebiten.IsFullscreen() {
 			ebiten.SetFullscreen(false)
 		} else {
 			ebiten.SetFullscreen(true)
 		}
-		g.state.world.Refresh()
+		g.Refresh()
+	}
+
+	if g.input.Controlling(ButtonX) {
+		spritesheet := helperMakePlayerSpritesheet(g.assets.Image(TestEntitiesSpritesheetPath), 0)
+		npc := helperMakeNPCEntity(&spritesheet, player.posX+float64(DEFAULT_PRNG.IntRanged(-5, 5)), player.posY+float64(DEFAULT_PRNG.IntRanged(-5, 5)))
+		g.state.world.entities.Add(&npc)
 	}
 
 	// TODO FIXME dont use InputManager's values
@@ -166,7 +169,7 @@ func (g *Game) Update() error {
 		if CameraLock {
 			g.draw.PositionCamera(player.posX, player.posY)
 		}
-		g.state.world.Refresh()
+		g.Refresh()
 	}
 
 	if g.input.Controlling(Nothing) {
@@ -185,6 +188,7 @@ func (g *Game) Draw(screen *ebiten.Image) {
 	// TODO use DebugManager
 	ebitenutil.DebugPrintAt(screen, fmt.Sprintf("FPS: %.01f", ebiten.ActualFPS()), 0, 0)
 	ebitenutil.DebugPrintAt(screen, fmt.Sprintf("TPS: %.01f", ebiten.ActualTPS()), 0, 16)
+	ebitenutil.DebugPrintAt(screen, fmt.Sprintf("Entities Count: %d", g.state.world.entities.Count()), 0, 32)
 }
 
 func (g *Game) Layout(outsideWidth, outsideHeight int) (screenWidth, screenHeight int) {
@@ -203,6 +207,7 @@ func NewGame(assetsFS fs.FS) Game {
 		scene:  NewSceneManager(),
 		sprite: NewSpriteManager(),
 		state:  NewStateManager(),
+		random: NewRandomManager(rand.Uint64()),
 	}
 
 	// TODO FIXME good lord
@@ -219,4 +224,8 @@ func NewGame(assetsFS fs.FS) Game {
 	}
 
 	return g
+}
+
+func (g *Game) Refresh() {
+	g.state.world.Refresh()
 }

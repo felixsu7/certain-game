@@ -1,8 +1,6 @@
 package core
 
 import (
-	"math/rand/v2"
-
 	"github.com/hajimehoshi/ebiten/v2"
 )
 
@@ -10,9 +8,9 @@ type GenerationManager struct {
 	perlin Perlin
 }
 
-func NewGenerationManager() GenerationManager {
+func NewGenerationManager(seed int) GenerationManager {
 	return GenerationManager{
-		perlin: *NewPerlin(2, 2, 8, rand.Int64()),
+		perlin: *NewPerlin(2, 2, 8, int64(seed)),
 	}
 }
 
@@ -48,13 +46,15 @@ func (gm *GenerationManager) GenerateEntities(em *EntityManager, am *AssetManage
 	em.Add(&player4)
 
 	// FIXME the 1 here is the kind
-	em.SetBehaviorFunc(1, func(e *Entity, sm *StateManager) {
+	em.SetBehaviorFunc(1, func(e *Entity, dt float64, sm *StateManager) {
 		if e.state.walking != 0 {
 			e.state.walking += 1.25 * e.speed
 		}
 	})
+	em.SetBehaviorFunc(2, BasicNPCBehavior)
 
 	em.SetSpriteFunc(1, DefaultPlayerSpriteFunc)
+	em.SetSpriteFunc(2, DefaultNPCSpriteFunc)
 }
 
 // TODO FIXME not here
@@ -64,6 +64,21 @@ func helperMakePlayerSpritesheet(source *ebiten.Image, kind int) Spritesheet {
 		spriteHeight: TileSize,
 		xOffset:      16 * 3 * kind,
 		source:       source,
+	}
+}
+
+// TODO FIXME not here
+func helperMakeNPCEntity(spritesheet *Spritesheet, posX, posY float64) Entity {
+	return Entity{
+		posX:               posX,
+		posY:               posY,
+		kind:               2,
+		spritesheet:        spritesheet,
+		state:              EntityState{},
+		speed:              float64(DEFAULT_PRNG.IntRanged(0, 20)) / 10,
+		speedLimit:         10,
+		friction:           100,
+		hasDefaultBehavior: true,
 	}
 }
 

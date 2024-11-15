@@ -1,0 +1,88 @@
+// MT19937
+
+package core
+
+const (
+	upperMask = 0xFFFFFFFF80000000
+	lowerMask = 0x000000007FFFFFFF
+)
+
+const (
+	nn           = 312
+	mm           = nn / 2
+	DEFAULT_SEED = 83558
+)
+
+var (
+	DEFAULT_PRNG = NewRandomManager(0)
+)
+
+var matrixA = [2]uint64{0, 0xB5026F5AA96619E9}
+
+type RandomManager struct {
+	state   []uint64
+	counter int
+}
+
+func NewRandomManager(seed uint64) RandomManager {
+	rm := RandomManager{}
+
+	if seed == 0 {
+		rm.Seed(DEFAULT_SEED)
+	}
+
+	rm.Seed(seed)
+
+	return rm
+}
+
+func (rm *RandomManager) IntRanged(l, h int) int {
+	return int((rm.Uint64())%uint64(h+1-l)) + l
+}
+
+func (rm *RandomManager) FloatRanged(l, h float64) float64 {
+	// TODO
+	return 0
+}
+
+func (rm *RandomManager) Seed(seed uint64) {
+	state := make([]uint64, nn)
+	counter := 1
+	state[0] = seed
+	for counter = 1; counter < len(state); counter++ {
+		state[counter] = 6364136223846793005*(state[counter-1]^(state[counter-1]>>62)) + uint64(counter)
+	}
+	rm.state = state
+	rm.counter = counter
+}
+
+func (rm *RandomManager) Uint64() uint64 {
+	if rm.counter >= nn {
+		if rm.counter >= nn+1 {
+			rm.Seed(DEFAULT_SEED)
+		}
+		for i := 0; i < nn-1; i++ {
+			x := (rm.state[i] & upperMask) | (rm.state[i+1] & lowerMask)
+			if i < (nn - mm) {
+				rm.state[i] = rm.state[i+mm] ^ (x >> 1) ^ matrixA[int(x&0x01)]
+			} else {
+				rm.state[i] = rm.state[i+(mm-nn)] ^ (x >> 1) ^ matrixA[int(x&0x01)]
+			}
+		}
+		x := (rm.state[nn-1] & upperMask) | (rm.state[0] & lowerMask)
+		rm.state[nn-1] = rm.state[mm-1] ^ (x >> 1) ^ matrixA[int(x&0x01)]
+		rm.counter = 0
+	}
+
+	x := rm.state[rm.counter]
+	rm.counter++
+	x ^= (x >> 29) & 0xFFFFFFFFFFFFFFFF
+	x ^= (x << 17) & 0x71D67FFFEDA60000
+	x ^= (x << 37) & 0xFFF7EEE000000000
+	x ^= (x >> 43)
+	return x
+}
+
+func (rm *RandomManager) Float() float64 {
+	return float64(rm.Uint64()>>11) * (1.0 / 9007199254740991.0)
+}

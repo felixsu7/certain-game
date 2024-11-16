@@ -4,6 +4,20 @@ import (
 	"time"
 )
 
+type Timestamp int64
+
+func PresentTimestamp() Timestamp {
+	return Timestamp(time.Now().UnixMilli())
+}
+
+func (t Timestamp) TimeStruct() time.Time {
+	return time.UnixMilli(int64(t))
+}
+
+func (t Timestamp) FromPresent(secs float64) {
+	t += Timestamp(secs * 1000)
+}
+
 type TimeManager struct {
 	firstUpdate  time.Time
 	lastUpdate   time.Time

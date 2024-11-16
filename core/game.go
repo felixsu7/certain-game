@@ -22,8 +22,8 @@ var (
 	MapRect = NewMatrix2D(-125, 125, -125, 125)
 	// MapRect = NewMatrix2D(-10, 10, -10, 10)
 
-	PlayerID   = 0
-	CameraLock = true
+	PlayerID   EntityID = 0
+	CameraLock          = true
 
 	LastDiscardedTiles = 0
 )
@@ -57,8 +57,6 @@ func (g *Game) Update() error {
 	g.input.Update()
 	g.state.world.Update(dt, &g.state)
 
-	player := g.state.world.entities.Get(PlayerID)
-
 	if g.input.JustControlled(ButtonB) {
 		PlayerID--
 	}
@@ -66,8 +64,12 @@ func (g *Game) Update() error {
 		PlayerID++
 	}
 
-	PlayerID = ClampInt(PlayerID, 0, 3)
-
+	PlayerID = EntityID(ClampInt(int(PlayerID), 0, 3))
+	player, ok := (*g.state.world.entities.Get(PlayerID)).(*PlayerEntity)
+	if !ok {
+		fmt.Println("Invalid Player ID!")
+		PlayerID = 0
+	}
 	if g.input.JustControlled(ButtonZ) {
 		if CameraLock {
 			CameraLock = false
@@ -76,27 +78,25 @@ func (g *Game) Update() error {
 		}
 	}
 
-	if g.input.JustControlled(ButtonA) {
-		/*
-			fmt.Println("START DUMP")
-			fmt.Println("Visible Region")
-			fmt.Println(g.draw.VisibleRegion())
-			fmt.Println("Window Size")
-			fmt.Println(g.draw.windowWidth, g.draw.windowHeight)
-			fmt.Println("Camera Coords")
-			fmt.Println(g.draw.cameraX, g.draw.cameraY)
-			fmt.Println("Camera Zoom")
-			fmt.Println(g.draw.cameraZoom)
-			fmt.Println("Last Discarded Tiles")
-			fmt.Println(LastDiscardedTiles)
-			fmt.Println("Standing on")
-			fmt.Println(g.state.world.tiles.Get(int(player.posX), int(player.posY)))
-			fmt.Println("Player coordinates")
-			fmt.Println(player.posX, player.posY)
+	if g.input.JustControlled(Debug) {
+		fmt.Println("START DUMP")
+		fmt.Println("Visible Region")
+		fmt.Println(g.draw.VisibleRegion())
+		fmt.Println("Window Size")
+		fmt.Println(g.draw.windowWidth, g.draw.windowHeight)
+		fmt.Println("Camera Coords")
+		fmt.Println(g.draw.cameraX, g.draw.cameraY)
+		fmt.Println("Camera Zoom")
+		fmt.Println(g.draw.cameraZoom)
+		fmt.Println("Last Discarded Tiles")
+		fmt.Println(LastDiscardedTiles)
+		fmt.Println("Standing on")
+		fmt.Println(g.state.world.tiles.Get(int(player.posX), int(player.posY)))
+		fmt.Println("Player coordinates")
+		fmt.Println(player.posX, player.posY)
 
-			fmt.Println(-float64(g.state.world.tiles.xOffset*g.state.world.tiles.tileSize), -float64(g.state.world.tiles.yOffset*g.state.world.tiles.tileSize))
-			fmt.Println(g.state.world.tiles.textureCache.Bounds().Dx(), g.state.world.tiles.textureCache.Bounds().Dy())
-		*/
+		fmt.Println(-float64(g.state.world.tiles.xOffset*g.state.world.tiles.tileSize), -float64(g.state.world.tiles.yOffset*g.state.world.tiles.tileSize))
+		fmt.Println(g.state.world.tiles.textureCache.Bounds().Dx(), g.state.world.tiles.textureCache.Bounds().Dy())
 	}
 
 	if g.input.JustControlled(ButtonE) {
@@ -111,28 +111,32 @@ func (g *Game) Update() error {
 
 	if g.input.JustControlled(ButtonA) {
 		for _, entity := range g.state.world.entities.storage {
-			forceX := (g.random.Float() - 0.5) * 2
-			forceY := (g.random.Float() - 0.5) * 2
+			if p, ok := (*entity).(*NPCEntity); ok {
+				forceX := (g.random.Float() - 0.5) * 2
+				forceY := (g.random.Float() - 0.5) * 2
 
-			entity.Push(forceX*20, forceY*20)
+				p.Push(forceX*20, forceY*20)
+			}
 		}
 	}
 
 	if g.input.Controlling(ButtonD) {
 		for _, entity := range g.state.world.entities.storage {
-			deltaX := player.posX - entity.posX
-			deltaY := player.posY - entity.posY
+			if p, ok := (*entity).(*NPCEntity); ok {
+				deltaX := player.posX - p.posX
+				deltaY := player.posY - p.posY
 
-			deltaLength := VectorLength(deltaX, deltaY)
+				deltaLength := VectorLength(deltaX, deltaY)
 
-			if deltaLength == 0.0 {
-				continue
+				if deltaLength == 0.0 {
+					continue
+				}
+
+				forceX := deltaX / deltaLength
+				forceY := deltaY / deltaLength
+
+				p.Push(forceX, forceY)
 			}
-
-			forceX := deltaX / deltaLength
-			forceY := deltaY / deltaLength
-
-			entity.Push(forceX, forceY)
 		}
 	}
 
@@ -147,22 +151,22 @@ func (g *Game) Update() error {
 
 	if g.input.Controlling(ButtonX) {
 		spritesheet := helperMakePlayerSpritesheet(g.assets.Image(TestEntitiesSpritesheetPath), 0)
-		npc := helperMakeNPCEntity(&spritesheet, player.posX+float64(DEFAULT_PRNG.IntRanged(-5, 5)), player.posY+float64(DEFAULT_PRNG.IntRanged(-5, 5)))
+		npc := helperMakeNPCEntity(&spritesheet, player.posX+float64(DefaultPRNG.IntRanged(-5, 5)), player.posY+float64(DefaultPRNG.IntRanged(-5, 5)))
 		g.state.world.entities.Add(&npc)
 	}
 
 	// TODO FIXME dont use InputManager's values
 	if g.input.Controlling(LeftDirection) {
-		player.Walk(LeftDirection)
+		player.Walk(DirectionLeft, &player.ComponentWalking)
 	}
 	if g.input.Controlling(RightDirection) {
-		player.Walk(RightDirection)
+		player.Walk(DirectionRight, &player.ComponentWalking)
 	}
 	if g.input.Controlling(DownDirection) {
-		player.Walk(DownDirection)
+		player.Walk(DirectionDown, &player.ComponentWalking)
 	}
 	if g.input.Controlling(UpDirection) {
-		player.Walk(UpDirection)
+		player.Walk(DirectionUp, &player.ComponentWalking)
 	}
 
 	if player.posX != g.draw.cameraX || player.posY != g.draw.cameraY {
@@ -173,7 +177,7 @@ func (g *Game) Update() error {
 	}
 
 	if g.input.Controlling(Nothing) {
-		player.state.walking = 0
+		player.currentlyWalking = false
 	}
 
 	return nil

@@ -7,36 +7,42 @@ const (
 	DefaultSpeedLimit = 10 // TODO this too i think
 )
 
+type GeneralDirection int
+
+type Position struct {
+	posX float64
+	posY float64
+}
+
+func (e *Position) Move(x, y float64) {
+	e.posX += x
+	e.posY += y
+}
+
+type AbilityPhysics struct {
+	Position
+	velocityX float64
+	velocityY float64
+	friction  float64
+	speed     float64
+}
+
+func (e *AbilityPhysics) Push(x, y float64) {
+	e.velocityX += x
+	e.velocityY += y
+}
+
+const (
+	DirectionDown  GeneralDirection = 1
+	DirectionLeft  GeneralDirection = 2
+	DirectionUp    GeneralDirection = 3
+	DirectionRight GeneralDirection = 4
+)
+
 type PhysicsManager struct {
 	time *TimeManager
 }
 
 func NewPhysicsManager() PhysicsManager {
 	return PhysicsManager{}
-}
-
-// TODO FIXME
-func (em *EntityManager) UpdateEntity(e *Entity, dt float64, sm *StateManager) {
-	defer em.SpecialBehavior(e, dt, sm)
-	if !e.hasDefaultBehavior {
-		return
-	}
-
-	// TODO make the speed limit and friction vary on different kinds of entities
-
-	e.velocityX = ClampFloat(e.velocityX, -e.speedLimit, e.speedLimit)
-	e.velocityY = ClampFloat(e.velocityY, -e.speedLimit, e.speedLimit)
-
-	e.posX += e.velocityX * dt
-	e.posY += e.velocityY * dt
-
-	e.velocityX = DecayToZero(e.velocityX, e.friction*dt)
-	e.velocityY = DecayToZero(e.velocityY, e.friction*dt)
-
-	/*
-		if e.state.walking != 0 {
-			e.state.walking += 10 * e.speed
-		}
-	*/
-
 }

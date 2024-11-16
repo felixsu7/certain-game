@@ -1,156 +1,159 @@
 package core
 
 import (
-	"fmt"
-
 	"github.com/hajimehoshi/ebiten/v2"
 )
 
-type EntityState struct {
-	walking          float64
-	generalDirection int
-	startMoving      float64
-	stopMoving       float64
+type EntityKind int
+type EntityID uint64
+
+const (
+	EntityStateless EntityKind = 0
+	EntityPlayer    EntityKind = 1
+	EntityNPC       EntityKind = 2
+)
+
+type Entity interface {
+	ID() EntityID
+	Kind() EntityKind
+	SetID(EntityID)
 }
 
-type Entity struct {
-	id                 int
-	kind               int
-	hasDefaultBehavior bool
-	posX               float64
-	posY               float64
-	velocityX          float64
-	velocityY          float64
-	friction           float64
-	speedLimit         float64
-	// TODO maybe bring back acceleration and make them decay instead of zeroing them at the end
-	speed       float64
-	spritesheet *Spritesheet
-	// TODO how do you make this flexible?
-	state EntityState
+type BaseEntity struct {
+	id   EntityID
+	kind EntityKind
 }
 
-/*
-func NewEntity(x, y float64, spritesheet *Spritesheet) Entity {
-	return Entity{
-		x:       x,
-		y:       y,
-		sprites: spritesheet,
-		state:   EntityState{},
-	}
-}
-*/
-
-func (e Entity) ShouldDraw(r *Matrix2D) bool {
-	// TODO FIXME for now...
-	return true
+func (e BaseEntity) ID() EntityID {
+	return e.id
 }
 
-func (e *Entity) Move(x, y float64) {
-	e.posX += x
-	e.posY += y
+func (e BaseEntity) Kind() EntityKind {
+	return e.kind
 }
 
-func (e *Entity) Push(x, y float64) {
-	e.velocityX += x
-	e.velocityY += y
+func (e *BaseEntity) SetID(id EntityID) {
+	e.id = id
 }
 
-func DefaultNPCSpriteFunc(e *Entity, sm *SpriteManager) *ebiten.Image {
-	// TODO FIXME do better
-	walking := int(e.state.walking)
-	spritesheet := sm.Get(1)
-	if walking != 0 {
-		if walking%30 > 15 {
-			walking = -1
-		} else {
-			walking = 1
-		}
-	}
-
-	switch e.state.generalDirection {
-	// TODO: make flexible variant
-	case LeftDirection:
-		return spritesheet.SpriteXY(1+walking, 1)
-	case RightDirection:
-		return spritesheet.SpriteXY(1+walking, 2)
-	case DownDirection:
-		return spritesheet.SpriteXY(1+walking, 0)
-	case UpDirection:
-		return spritesheet.SpriteXY(1+walking, 3)
-	// TODO FIXME edge case moment (initial entity state) or just dont use input mapping values lol
-	case 0:
-		return spritesheet.SpriteXY(1+walking, 0)
-	}
-	return nil
+type ComponentWalking struct {
+	currentlyWalking bool
+	direction        GeneralDirection // TODO move this somewhere
+	walkingSince     Timestamp
 }
 
-func DefaultPlayerSpriteFunc(e *Entity, sm *SpriteManager) *ebiten.Image {
-	// TODO FIXME do better
-	walking := int(e.state.walking)
-	if walking != 0 {
-		if walking%30 > 15 {
-			walking = -1
-		} else {
-			walking = 1
-		}
-	}
-
-	switch e.state.generalDirection {
-	// TODO: make flexible variant
-	case LeftDirection:
-		return e.spritesheet.SpriteXY(1+walking, 1)
-	case RightDirection:
-		return e.spritesheet.SpriteXY(1+walking, 2)
-	case DownDirection:
-		return e.spritesheet.SpriteXY(1+walking, 0)
-	case UpDirection:
-		return e.spritesheet.SpriteXY(1+walking, 3)
-	// TODO FIXME edge case moment (initial entity state) or just dont use input mapping values lol
-	case 0:
-		return e.spritesheet.SpriteXY(1+walking, 0)
-	}
-	return nil
-}
-
-func (e *Entity) Walk(direction int) {
-	if e.state.walking == 0 {
-		e.state.walking = 1
+func (p *AbilityPhysics) Walk(direction GeneralDirection, w *ComponentWalking) {
+	if !w.currentlyWalking {
+		w.currentlyWalking = true
+		w.walkingSince = PresentTimestamp()
 	}
 	switch direction {
-	// TODO FIXME dont use input mapping values
-	case LeftDirection:
-		e.Push(-e.speed, 0)
-	case RightDirection:
-		e.Push(e.speed, 0)
-	case DownDirection:
-		e.Push(0, e.speed)
-	case UpDirection:
-		e.Push(0, -e.speed)
+	case DirectionLeft:
+		p.Push(-p.speed, 0)
+	case DirectionRight:
+		p.Push(p.speed, 0)
+	case DirectionDown:
+		p.Push(0, p.speed)
+	case DirectionUp:
+		p.Push(0, -p.speed)
 	}
 
-	e.state.generalDirection = direction
+	w.direction = direction
 }
 
-func BasicNPCBehavior(e *Entity, delta float64, state *StateManager) {
-	if e.state.startMoving <= 0.0 && e.state.stopMoving <= 0.0 {
-		e.state.startMoving = float64(DEFAULT_PRNG.IntRanged(0, 100)) / 10
-		e.state.stopMoving = float64(DEFAULT_PRNG.IntRanged(0, 50)) / 10
-		e.state.generalDirection = DEFAULT_PRNG.IntRanged(11, 14) // FIXME when generalDirection stops using input mapping values
-		fmt.Println(e.state.generalDirection)
-		return
-	}
-	if e.state.stopMoving > 0.0 {
-		e.state.stopMoving -= delta * e.speed
-		e.Walk(e.state.generalDirection)
+type PlayerEntity struct {
+	BaseEntity
+	Position
+	Sprite
+	ComponentWalking
+	AbilityPhysics
+}
 
-		if e.state.walking != 0 {
-			e.state.walking += 1.25 * e.speed
+// TODO FIXME
+func (e *PlayerEntity) Update(state *StateManager, dt float64) int {
+	// TODO make the speed limit and friction vary on different kinds of entities
+
+	e.velocityX = ClampFloat(e.velocityX, -DefaultSpeedLimit, DefaultSpeedLimit)
+	e.velocityY = ClampFloat(e.velocityY, -DefaultSpeedLimit, DefaultSpeedLimit)
+
+	e.posX += e.velocityX * dt
+	e.posY += e.velocityY * dt
+
+	e.velocityX = DecayToZero(e.velocityX, e.friction*dt)
+	e.velocityY = DecayToZero(e.velocityY, e.friction*dt)
+
+	return 0
+}
+
+func (e *PlayerEntity) Draw(dm *DrawManager, sm *SpriteManager) int {
+	// TODO dont use TileSize
+	dm.DrawImage(sm.Get(int(e.spritesheetID)).DefaultHumanSprite(&e.ComponentWalking), e.posX*TileSize, e.posY*TileSize)
+	return 0
+}
+
+type NPCEntity struct {
+	BaseEntity
+	Position
+	Sprite
+	ComponentWalking
+	AbilityPhysics
+	currentlyMoving bool
+	swapStateIn     Timestamp
+}
+
+func (e *NPCEntity) Update(state *StateManager, dt float64) int {
+	if e.swapStateIn < PresentTimestamp() {
+		if e.currentlyMoving {
+			e.currentlyMoving = false
+			e.swapStateIn.FromPresent(10)
+		} else {
+			e.currentlyMoving = true
+			e.swapStateIn.FromPresent(5)
 		}
-		return
 	}
-	if e.state.startMoving > 0.0 {
-		e.state.startMoving -= delta
-		e.state.walking = 0
+	if e.currentlyMoving {
+		e.Walk(e.direction, &e.ComponentWalking)
 	}
+	e.velocityX = ClampFloat(e.velocityX, -DefaultSpeedLimit, DefaultSpeedLimit)
+	e.velocityY = ClampFloat(e.velocityY, -DefaultSpeedLimit, DefaultSpeedLimit)
+
+	e.posX += e.velocityX * dt
+	e.posY += e.velocityY * dt
+
+	e.velocityX = DecayToZero(e.velocityX, e.friction*dt)
+	e.velocityY = DecayToZero(e.velocityY, e.friction*dt)
+
+	return 0
+}
+
+func (e *NPCEntity) Draw(dm *DrawManager, sm *SpriteManager) int {
+	// TODO dont use TileSize
+	dm.DrawImage(sm.Get(int(e.spritesheetID)).DefaultHumanSprite(&e.ComponentWalking), e.posX*TileSize, e.posY*TileSize)
+	return 0
+}
+
+func (s Spritesheet) DefaultHumanSprite(w *ComponentWalking) *ebiten.Image {
+	variant := (int(PresentTimestamp()-w.walkingSince) / 250) % 2
+
+	if variant == 1 {
+		variant = 2
+	} 
+
+	if !w.currentlyWalking {
+		variant = 1
+	}
+	dir := 0
+
+	switch w.direction {
+	case DirectionLeft:
+		dir = 1
+	case DirectionRight:
+		dir = 2
+	case DirectionDown:
+		dir = 0
+	case DirectionUp:
+		dir = 3
+	}
+
+	return s.SpriteXY(variant, dir)
 }

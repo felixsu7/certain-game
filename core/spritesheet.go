@@ -14,6 +14,12 @@ type Spritesheet struct {
 	source       *ebiten.Image
 }
 
+type Sprite struct {
+	spritesheetID uint64
+	spriteX       int
+	spriteY       int
+}
+
 /*
 func (s Spritesheet) Sprite(variant int) *ebiten.Image {
 	variant_offset := s.sprite_width * variant

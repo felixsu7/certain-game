@@ -22,7 +22,7 @@ func NewWorldManager(mapRect Matrix2D, tileSize int) WorldManager {
 		worldHeight: tm.height,
 		tiles:       tm,
 		entities:    em,
-		gen:         NewGenerationManager(DEFAULT_PRNG.IntRanged(0, MaxPositiveInteger)),
+		gen:         NewGenerationManager(DefaultPRNG.IntRanged(0, MaxPositiveInteger)),
 		physics:     NewPhysicsManager(),
 		forceRedraw: true,
 		coordScale:  float64(tileSize),
@@ -64,5 +64,5 @@ func (wm *WorldManager) Draw(dm *DrawManager) {
 		wm.forceRedraw = false
 	}
 	wm.tiles.Draw(dm)
-	wm.entities.Draw(dm)
+	wm.entities.Draw(dm, dm.sprites)
 }

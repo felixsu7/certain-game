@@ -46,15 +46,6 @@ func (gm *GenerationManager) GenerateEntities(em *EntityManager, am *AssetManage
 	em.Add(&player4)
 
 	// FIXME the 1 here is the kind
-	em.SetBehaviorFunc(1, func(e *Entity, dt float64, sm *StateManager) {
-		if e.state.walking != 0 {
-			e.state.walking += 1.25 * e.speed
-		}
-	})
-	em.SetBehaviorFunc(2, BasicNPCBehavior)
-
-	em.SetSpriteFunc(1, DefaultPlayerSpriteFunc)
-	em.SetSpriteFunc(2, DefaultNPCSpriteFunc)
 }
 
 // TODO FIXME not here
@@ -68,23 +59,33 @@ func helperMakePlayerSpritesheet(source *ebiten.Image, kind int) Spritesheet {
 }
 
 // TODO FIXME not here
-func helperMakeNPCEntity(spritesheet *Spritesheet, posX, posY float64) Entity {
-	return Entity{
-		posX:               posX,
-		posY:               posY,
-		kind:               2,
-		spritesheet:        spritesheet,
-		state:              EntityState{},
-		speed:              float64(DEFAULT_PRNG.IntRanged(0, 20)) / 10,
-		speedLimit:         10,
-		friction:           100,
-		hasDefaultBehavior: true,
-	}
+func helperMakeNPCEntity(spritesheet *Spritesheet, posX, posY float64) NPCEntity {
+	/*	return NPCEntity{
+			posX:               posX,
+			posY:               posY,
+			kind:               2,
+			spritesheet:        spritesheet,
+			state:              EntityState{},
+			speed:              float64(DefaultPRNG.IntRanged(0, 20)) / 10,
+			speedLimit:         10,
+			friction:           100,
+			hasDefaultBehavior: true,
+		}
+	*/
+	npc := NPCEntity{}
+	npc.posX = posX
+	npc.posY = posY
+	npc.kind = EntityNPC
+	npc.speed = float64(DefaultPRNG.IntRanged(5, 20)) / 10
+	npc.friction = 100
+	npc.currentlyMoving = true
+	npc.spritesheetID = 1
+	return npc
 }
 
 // TODO FIXME not here
-func (em *EntityManager) helperMakePlayer(spritesheet *Spritesheet, speed, friction float64) Entity {
-	return Entity{
+func (em *EntityManager) helperMakePlayer(spritesheet *Spritesheet, speed, friction float64) PlayerEntity {
+	/* return PlayerEntity{
 		posX:               float64(em.counter),
 		posY:               float64(em.counter),
 		kind:               1,
@@ -94,5 +95,11 @@ func (em *EntityManager) helperMakePlayer(spritesheet *Spritesheet, speed, frict
 		speedLimit:         5,
 		friction:           friction,
 		hasDefaultBehavior: true,
-	}
+	} */
+	player := PlayerEntity{}
+	player.kind = EntityPlayer
+	player.speed = speed
+	player.friction = friction
+	player.spritesheetID = 1
+	return player
 }

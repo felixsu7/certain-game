@@ -1,9 +1,5 @@
 package core
 
-import (
-	"github.com/hajimehoshi/ebiten/v2"
-)
-
 type EntityID uint64
 
 const (
@@ -70,7 +66,7 @@ func (e *Entity) Push(x, y float64) {
 	e.velocityY += y
 }
 
-func DefaultNPCSpriteFunc(e *Entity, dc *DrawContext) *ebiten.Image {
+func DefaultNPCSpriteFunc(e *Entity, dc *DrawContext) *EntityDrawDescriber {
 	// TODO FIXME do better
 	walking := int(e.state.walking)
 	kind := int(e.kind-EntityKindNPCRed) / 1_0000
@@ -96,7 +92,11 @@ func DefaultNPCSpriteFunc(e *Entity, dc *DrawContext) *ebiten.Image {
 	case GeneralDirectionUp:
 		direction = 3
 	}
-	return spritesheet.SpriteXY(walking, direction)
+	return &EntityDrawDescriber{
+		source: spritesheet.SpriteXY(walking, direction),
+		posX:   e.posX,
+		posY:   e.posY,
+	}
 }
 
 func DefaultPlayerBehaviorFunc(e *Entity, uc *UpdateContext) {
@@ -105,7 +105,7 @@ func DefaultPlayerBehaviorFunc(e *Entity, uc *UpdateContext) {
 	}
 }
 
-func DefaultPlayerSpriteFunc(e *Entity, dc *DrawContext) *ebiten.Image {
+func DefaultPlayerSpriteFunc(e *Entity, dc *DrawContext) *EntityDrawDescriber {
 	// TODO FIXME do better
 	walking := int(e.state.walking)
 	kind := int(e.kind-EntityKindPlayerRed) / 1_0000
@@ -131,7 +131,9 @@ func DefaultPlayerSpriteFunc(e *Entity, dc *DrawContext) *ebiten.Image {
 	case GeneralDirectionUp:
 		direction = 3
 	}
-	return spritesheet.SpriteXY(walking, direction)
+	return &EntityDrawDescriber{source: spritesheet.SpriteXY(walking, direction),
+		posX: e.posX,
+		posY: e.posY}
 
 }
 

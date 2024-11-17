@@ -2,8 +2,6 @@ package core
 
 import (
 	"log"
-
-	"github.com/hajimehoshi/ebiten/v2"
 )
 
 type EntityManager struct {
@@ -11,7 +9,7 @@ type EntityManager struct {
 	counter       uint64
 	coordScale    float64
 	behaviorFuncs map[EntityKind]func(*Entity, *UpdateContext)
-	spriteFuncs   map[EntityKind]func(*Entity, *DrawContext) *ebiten.Image
+	spriteFuncs   map[EntityKind]func(*Entity, *DrawContext) *EntityDrawDescriber
 }
 
 func NewEntityManager() EntityManager {
@@ -19,12 +17,12 @@ func NewEntityManager() EntityManager {
 		storage: make(map[EntityID]*Entity),
 		//		coordScale:    1.0,
 		behaviorFuncs: make(map[EntityKind]func(*Entity, *UpdateContext)),
-		spriteFuncs:   make(map[EntityKind]func(*Entity, *DrawContext) *ebiten.Image),
+		spriteFuncs:   make(map[EntityKind]func(*Entity, *DrawContext) *EntityDrawDescriber),
 		counter:       1,
 	}
 }
 
-func (em *EntityManager) SetEntityKindFuncs(kind EntityKind, bf func(*Entity, *UpdateContext), sf func(*Entity, *DrawContext) *ebiten.Image) {
+func (em *EntityManager) SetEntityKindFuncs(kind EntityKind, bf func(*Entity, *UpdateContext), sf func(*Entity, *DrawContext) *EntityDrawDescriber) {
 	em.behaviorFuncs[kind] = bf
 	em.spriteFuncs[kind] = sf
 }
@@ -76,8 +74,11 @@ func (em EntityManager) Count() int {
 }
 
 func (em *EntityManager) Update(uc *UpdateContext) {
-	for _, entity := range em.storage {
-		em.UpdateEntity(entity, uc)
+	for _, e := range em.storage {
+		// TODO FIXME default behavior flag check?
+		// TODO add the go keyword for environments that isnt single-threaded
+		uc.physics.UpdateEntity(e, uc)
+		em.SpecialBehavior(e, uc)
 	}
 }
 
@@ -86,7 +87,8 @@ func (em EntityManager) DrawEntity(e *Entity, dc *DrawContext) {
 	if !ok {
 		log.Fatalf("entity kind %i doesn't have a sprite func!", e.kind)
 	}
-	dc.draw.DrawImage(sprite(e, dc), e.posX*em.coordScale, e.posY*em.coordScale)
+	describe := sprite(e, dc)
+	dc.draw.DrawImage(describe.source, describe.posX*em.coordScale, describe.posY*em.coordScale)
 }
 
 func (em *EntityManager) Draw(dc *DrawContext) {

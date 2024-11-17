@@ -28,14 +28,7 @@ func NewPhysicsManager() PhysicsManager {
 }
 
 // TODO FIXME
-func (em *EntityManager) UpdateEntity(e *Entity, uc *UpdateContext) {
-	defer em.SpecialBehavior(e, uc)
-	/* TODO FIXME
-	if !e.hasDefaultBehavior {
-		return
-	}
-	*/
-
+func (pm *PhysicsManager) UpdateEntity(e *Entity, uc *UpdateContext) {
 	// TODO make the speed limit and friction vary on different kinds of entities
 	// friction := sm.world.tiles.GetFriction(e.posX, e.posY)
 	e.posX += e.velocityX * uc.delta
@@ -43,11 +36,4 @@ func (em *EntityManager) UpdateEntity(e *Entity, uc *UpdateContext) {
 
 	e.velocityX = DecayToZero(e.velocityX, (DefaultFriction)*uc.delta*e.speed)
 	e.velocityY = DecayToZero(e.velocityY, (DefaultFriction)*uc.delta*e.speed)
-
-	/*
-		if e.state.walking != 0 {
-			e.state.walking += 10 * e.speed
-		}
-	*/
-
 }

@@ -1,5 +1,7 @@
 package core
 
+import "github.com/hajimehoshi/ebiten/v2"
+
 type DrawContext struct {
 	draw    *DrawManager
 	sprites *SpriteManager
@@ -29,4 +31,10 @@ func InferUpdateContext(sm *StateManager, delta float64) UpdateContext {
 		tiles:    &sm.world.tiles,
 		delta:    delta,
 	}
+}
+
+type EntityDrawDescriber struct {
+	source *ebiten.Image
+	posX   float64
+	posY   float64
 }

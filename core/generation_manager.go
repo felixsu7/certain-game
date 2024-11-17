@@ -11,7 +11,7 @@ func NewGenerationManager(seed int) GenerationManager {
 }
 
 func (gm *GenerationManager) RandomTile(x, y int) TileID {
-	v := ((gm.perlin.Noise2D(float64(x)/10, float64(y)/10) + 1) / 2) * 8
+	v := ((gm.perlin.Noise2D(float64(x)*0.030, float64(y)*0.030) + 1) / 2) * 8
 	return TileID(v)
 }
 
@@ -23,46 +23,45 @@ func (gm *GenerationManager) GenerateTiles(tm *TileManager) {
 }
 
 func (gm *GenerationManager) GenerateEntities(em *EntityManager) {
-	player1 := em.helperMakePlayer(1)
+	player1 := em.helperMakePlayer(EntityKindPlayerRed, 1)
 	em.Add(&player1)
 
-	player2 := em.helperMakePlayer(2)
+	player2 := em.helperMakePlayer(EntityKindPlayerPink, 2)
 	em.Add(&player2)
 
-	player3 := em.helperMakePlayer(3)
+	player3 := em.helperMakePlayer(EntityKindPlayerBlue, 3)
 	em.Add(&player3)
 
-	player4 := em.helperMakePlayer(4)
+	player4 := em.helperMakePlayer(EntityKindPlayerCyan, 4)
 	em.Add(&player4)
 
-	em.SetBehaviorFunc(EntityKindPlayer, func(e *Entity, dt float64, sm *StateManager) {
-		if e.state.walking != 0 {
-			e.state.walking += 1.25 * e.speed
-		}
-	})
-	em.SetBehaviorFunc(EntityKindNPC, BasicNPCBehavior)
-
-	em.SetSpriteFunc(EntityKindPlayer, DefaultPlayerSpriteFunc)
-	em.SetSpriteFunc(EntityKindNPC, DefaultNPCSpriteFunc)
+	em.SetEntityKindFuncs(EntityKindPlayerRed, DefaultPlayerBehaviorFunc, DefaultPlayerSpriteFunc)
+	em.SetEntityKindFuncs(EntityKindPlayerPink, DefaultPlayerBehaviorFunc, DefaultPlayerSpriteFunc)
+	em.SetEntityKindFuncs(EntityKindPlayerBlue, DefaultPlayerBehaviorFunc, DefaultPlayerSpriteFunc)
+	em.SetEntityKindFuncs(EntityKindPlayerCyan, DefaultPlayerBehaviorFunc, DefaultPlayerSpriteFunc)
+	em.SetEntityKindFuncs(EntityKindNPCRed, BasicNPCBehavior, DefaultNPCSpriteFunc)
+	em.SetEntityKindFuncs(EntityKindNPCPink, BasicNPCBehavior, DefaultNPCSpriteFunc)
+	em.SetEntityKindFuncs(EntityKindNPCBlue, BasicNPCBehavior, DefaultNPCSpriteFunc)
+	em.SetEntityKindFuncs(EntityKindNPCCyan, BasicNPCBehavior, DefaultNPCSpriteFunc)
 }
 
 // TODO FIXME not here
-func helperMakeNPCEntity(posX, posY float64) Entity {
+func helperMakeNPCEntity(kind EntityKind, posX, posY float64) Entity {
 	return Entity{
 		posX:  posX,
 		posY:  posY,
-		kind:  EntityKindNPC,
+		kind:  kind,
 		state: EntityState{},
 		speed: float64(DefaultPRNG.IntRanged(0, 20)) / 10,
 	}
 }
 
 // TODO FIXME not here
-func (em *EntityManager) helperMakePlayer(speed float64) Entity {
+func (em *EntityManager) helperMakePlayer(kind EntityKind, speed float64) Entity {
 	return Entity{
 		posX:  float64(em.counter),
 		posY:  float64(em.counter),
-		kind:  EntityKindPlayer,
+		kind:  kind,
 		state: EntityState{},
 		speed: speed,
 	}

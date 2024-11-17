@@ -31,11 +31,7 @@ func NewWorldManager(mapRect Matrix2D, tileSize int) WorldManager {
 	return wm
 }
 
-func (wm *WorldManager) Init(sm *SpriteManager) {
-	for i := 0; i < 16; i++ {
-		sm.RegisterTile(TileID(i+1), SpritesheetTiles, i, 0)
-	}
-
+func (wm *WorldManager) Init() {
 	wm.gen.GenerateTiles(&wm.tiles)
 	wm.gen.GenerateEntities(&wm.entities)
 }
@@ -44,16 +40,16 @@ func (wm *WorldManager) Refresh() {
 	wm.forceRedraw = true
 }
 
-func (wm *WorldManager) Update(dt float64, sm *StateManager) {
+func (wm *WorldManager) Update(uc *UpdateContext) {
 	wm.tiles.Update()
-	wm.entities.Update(dt, sm)
+	wm.entities.Update(uc)
 }
 
-func (wm *WorldManager) Draw(dm *DrawManager, sm *SpriteManager) {
+func (wm *WorldManager) Draw(dc *DrawContext) {
 	if wm.forceRedraw {
-		wm.tiles.Refresh(dm, sm)
+		wm.tiles.Refresh(dc)
 		wm.forceRedraw = false
 	}
-	wm.tiles.Draw(dm)
-	wm.entities.Draw(dm, sm)
+	wm.tiles.Draw(dc)
+	wm.entities.Draw(dc)
 }

@@ -14,9 +14,15 @@ const (
 type EntityKind uint64
 
 const (
-	EntityKindUnknown EntityKind = 0_00_000
-	EntityKindPlayer  EntityKind = 1_00_000
-	EntityKindNPC     EntityKind = 2_00_000
+	EntityKindUnknown    EntityKind = 10_00_0000
+	EntityKindPlayerRed  EntityKind = 11_01_0000
+	EntityKindPlayerPink EntityKind = 11_02_0000
+	EntityKindPlayerBlue EntityKind = 11_03_0000
+	EntityKindPlayerCyan EntityKind = 11_04_0000
+	EntityKindNPCRed     EntityKind = 12_01_0000
+	EntityKindNPCPink    EntityKind = 12_02_0000
+	EntityKindNPCBlue    EntityKind = 12_03_0000
+	EntityKindNPCCyan    EntityKind = 12_04_0000
 )
 
 type EntityState struct {
@@ -64,10 +70,11 @@ func (e *Entity) Push(x, y float64) {
 	e.velocityY += y
 }
 
-func DefaultNPCSpriteFunc(e *Entity, sm *SpriteManager) *ebiten.Image {
+func DefaultNPCSpriteFunc(e *Entity, dc *DrawContext) *ebiten.Image {
 	// TODO FIXME do better
 	walking := int(e.state.walking)
-	spritesheet := sm.Get(SpritesheetHuman)
+	kind := int(e.kind-EntityKindNPCRed) / 1_0000
+	spritesheet := dc.sprites.Get(SpritesheetHuman)
 	if walking != 0 {
 		if walking%30 > 15 {
 			walking = -1
@@ -76,46 +83,56 @@ func DefaultNPCSpriteFunc(e *Entity, sm *SpriteManager) *ebiten.Image {
 		}
 	}
 
-	switch e.state.generalDirection {
-	// TODO: make flexible variant
-	case LeftDirection:
-		return spritesheet.SpriteXY(1+walking, 1)
-	case RightDirection:
-		return spritesheet.SpriteXY(1+walking, 2)
-	case DownDirection:
-		return spritesheet.SpriteXY(1+walking, 0)
-	case UpDirection:
-		return spritesheet.SpriteXY(1+walking, 3)
-	default:
-		return spritesheet.SpriteXY(1+walking, 0)
-	}
-}
-
-func DefaultPlayerSpriteFunc(e *Entity, sm *SpriteManager) *ebiten.Image {
-	// TODO FIXME do better
-	walking := int(e.state.walking)
-	spritesheet := sm.Get(SpritesheetHuman)
-	if walking != 0 {
-		if walking%30 > 15 {
-			walking = -1
-		} else {
-			walking = 1
-		}
-	}
-
+	walking += 1 + (kind * 3)
+	direction := 0
 	switch e.state.generalDirection {
 	// TODO: make flexible variant
 	case GeneralDirectionLeft:
-		return spritesheet.SpriteXY(1+walking, 1)
+		direction = 1
 	case GeneralDirectionRight:
-		return spritesheet.SpriteXY(1+walking, 2)
+		direction = 2
 	case GeneralDirectionDown:
-		return spritesheet.SpriteXY(1+walking, 0)
+		direction = 0
 	case GeneralDirectionUp:
-		return spritesheet.SpriteXY(1+walking, 3)
-	default:
-		return spritesheet.SpriteXY(1+walking, 0)
+		direction = 3
 	}
+	return spritesheet.SpriteXY(walking, direction)
+}
+
+func DefaultPlayerBehaviorFunc(e *Entity, uc *UpdateContext) {
+	if e.state.walking != 0 {
+		e.state.walking += 0.4 * e.speed
+	}
+}
+
+func DefaultPlayerSpriteFunc(e *Entity, dc *DrawContext) *ebiten.Image {
+	// TODO FIXME do better
+	walking := int(e.state.walking)
+	kind := int(e.kind-EntityKindPlayerRed) / 1_0000
+	spritesheet := dc.sprites.Get(SpritesheetHuman)
+	if walking != 0 {
+		if walking%30 > 15 {
+			walking = -1
+		} else {
+			walking = 1
+		}
+	}
+
+	walking += 1 + (kind * 3)
+	direction := 0
+	switch e.state.generalDirection {
+	// TODO: make flexible variant
+	case GeneralDirectionLeft:
+		direction = 1
+	case GeneralDirectionRight:
+		direction = 2
+	case GeneralDirectionDown:
+		direction = 0
+	case GeneralDirectionUp:
+		direction = 3
+	}
+	return spritesheet.SpriteXY(walking, direction)
+
 }
 
 func (e *Entity) Walk(direction GeneralDirection) {
@@ -137,7 +154,7 @@ func (e *Entity) Walk(direction GeneralDirection) {
 	e.state.generalDirection = direction
 }
 
-func BasicNPCBehavior(e *Entity, delta float64, state *StateManager) {
+func BasicNPCBehavior(e *Entity, uc *UpdateContext) {
 	if e.state.startMoving <= 0.0 && e.state.stopMoving <= 0.0 {
 		e.state.startMoving = float64(DefaultPRNG.IntRanged(0, 100)) / 10
 		e.state.stopMoving = float64(DefaultPRNG.IntRanged(0, 50)) / 10
@@ -145,7 +162,7 @@ func BasicNPCBehavior(e *Entity, delta float64, state *StateManager) {
 		return
 	}
 	if e.state.stopMoving > 0.0 {
-		e.state.stopMoving -= delta * e.speed
+		e.state.stopMoving -= uc.delta * e.speed
 		e.Walk(e.state.generalDirection)
 
 		if e.state.walking != 0 {
@@ -154,7 +171,7 @@ func BasicNPCBehavior(e *Entity, delta float64, state *StateManager) {
 		return
 	}
 	if e.state.startMoving > 0.0 {
-		e.state.startMoving -= delta
+		e.state.startMoving -= uc.delta
 		e.state.walking = 0
 	}
 }

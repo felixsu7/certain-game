@@ -4,6 +4,7 @@ import (
 	"image"
 	_ "image/png"
 	"io/fs"
+	"log"
 
 	"github.com/hajimehoshi/ebiten/v2"
 )
@@ -20,15 +21,17 @@ func NewAssetManager(fs fs.FS) AssetManager {
 	}
 }
 
-func (am *AssetManager) Spritesheet(name string) *ebiten.Image {
-	rawFile, err := am.fs.Open("assets/spritesheets/" + name + ".png")
+func (am *AssetManager) Image(name string) *ebiten.Image {
+	rawFile, err := am.fs.Open("assets/images/" + name + ".png")
 	if err != nil {
-		panic(err)
+		log.Println(err)
+		return nil
 	}
 
 	rawImage, _, err := image.Decode(rawFile)
 	if err != nil {
-		panic(err)
+		log.Println(err)
+		return nil
 	}
 
 	am.cache[name] = ebiten.NewImageFromImage(rawImage)

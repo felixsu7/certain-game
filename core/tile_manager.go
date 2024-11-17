@@ -4,6 +4,16 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 )
 
+type TileID uint64
+
+// First 2 digits is the tileset selector, midddle 3 is the tile itself, and last 3 is the misc data
+const TileUnknown = 10_000_000
+
+const (
+	SpritesheetTiles SpritesheetID = 1001
+	SpritesheetHuman SpritesheetID = 2001
+)
+
 type TileManager struct {
 	storage      []TileID
 	size         int
@@ -31,15 +41,15 @@ func NewTileManager(mapRect Matrix2D, tileSize int) TileManager {
 	return tm
 }
 
-func (tm *TileManager) Refresh(dm *DrawManager, sm *SpriteManager) {
-	if tm.textureCache == nil || dm.windowWidth != float64(tm.textureCache.Bounds().Dx()) || dm.windowHeight != float64(tm.textureCache.Bounds().Dy()) {
+func (tm *TileManager) Refresh(dc *DrawContext) {
+	if tm.textureCache == nil || dc.draw.windowWidth != float64(tm.textureCache.Bounds().Dx()) || dc.draw.windowHeight != float64(tm.textureCache.Bounds().Dy()) {
 		if tm.textureCache != nil {
 			tm.textureCache.Deallocate()
 		}
-		tm.textureCache = ebiten.NewImage(int(dm.windowWidth), int(dm.windowHeight))
+		tm.textureCache = ebiten.NewImage(int(dc.draw.windowWidth), int(dc.draw.windowHeight))
 	}
 
-	tm.remakeTexture(dm, sm)
+	tm.remakeTexture(dc)
 }
 
 func (tm *TileManager) Index(x, y int) int {
@@ -72,10 +82,10 @@ func (tm *TileManager) To2DIndex(i int) (int, int) {
 	return (i % tm.width) - tm.xOffset, (i / tm.width) - tm.yOffset
 }
 
-func (tm *TileManager) remakeTexture(dm *DrawManager, sm *SpriteManager) {
+func (tm *TileManager) remakeTexture(dc *DrawContext) {
 	tm.textureCache.Clear()
-	// TODO somehow instead of dm.VisibleRegion(), use tm.textureCache sizes
-	x0, x1, y0, y1 := dm.VisibleRegion().AsFloats()
+	// TODO somehow instead of dc.draw.VisibleRegion(), use tm.textureCache sizes
+	x0, x1, y0, y1 := dc.draw.VisibleRegion().AsFloats()
 
 	tileSize := float64(tm.tileSize)
 
@@ -89,19 +99,19 @@ func (tm *TileManager) remakeTexture(dm *DrawManager, sm *SpriteManager) {
 		}
 
 		intTileX, intTileY := tm.To2DIndex(i)
-		tileX, tileY := float64(intTileX)*dm.cameraZoom, float64(intTileY)*dm.cameraZoom
+		tileX, tileY := float64(intTileX)*dc.draw.cameraZoom, float64(intTileY)*dc.draw.cameraZoom
 
-		if (tileX*(tileSize)+tileSize)/dm.cameraZoom < x0-tileSize || (tileX*(tileSize))/dm.cameraZoom > x1 || (tileY*(tileSize)+tileSize)/dm.cameraZoom < y0-tileSize || (tileY*(tileSize))/dm.cameraZoom > y1+tileSize {
+		if (tileX*(tileSize)+tileSize)/dc.draw.cameraZoom < x0-tileSize || (tileX*(tileSize))/dc.draw.cameraZoom > x1 || (tileY*(tileSize)+tileSize)/dc.draw.cameraZoom < y0-tileSize || (tileY*(tileSize))/dc.draw.cameraZoom > y1+tileSize {
 			discardedTiles++
 			continue
 		}
 
-		tileSprite := sm.Tile(tile)
+		tileSprite := dc.sprites.Tile(tile)
 		op := &ebiten.DrawImageOptions{}
 		// TODO is this fine? lol
-		op.GeoM.Scale(dm.cameraZoom, dm.cameraZoom)
-		op.GeoM.Translate(dm.windowWidth/2, dm.windowHeight/2)
-		op.GeoM.Translate(-dm.cameraX*dm.cameraZoom, dm.cameraY*dm.cameraZoom)
+		op.GeoM.Scale(dc.draw.cameraZoom, dc.draw.cameraZoom)
+		op.GeoM.Translate(dc.draw.windowWidth/2, dc.draw.windowHeight/2)
+		op.GeoM.Translate(-dc.draw.cameraX*dc.draw.cameraZoom, dc.draw.cameraY*dc.draw.cameraZoom)
 		op.GeoM.Translate(tileX*tileSize, -tileY*tileSize)
 		tm.textureCache.DrawImage(tileSprite, op)
 	}
@@ -109,8 +119,8 @@ func (tm *TileManager) remakeTexture(dm *DrawManager, sm *SpriteManager) {
 	LastDiscardedTiles = discardedTiles
 }
 
-func (tm *TileManager) Draw(dm *DrawManager) {
+func (tm *TileManager) Draw(dc *DrawContext) {
 	op := &ebiten.DrawImageOptions{}
 	// TODO FIXME we draw directly to the renderDest for now
-	dm.renderDest.DrawImage(tm.textureCache, op)
+	dc.draw.DirectlyDraw(tm.textureCache, op)
 }

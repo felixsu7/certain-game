@@ -3,7 +3,7 @@ package core
 import (
 	"fmt"
 	"io/fs"
-	"math/rand/v2"
+	"time"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/ebitenutil"
@@ -14,16 +14,15 @@ const (
 
 	LayoutHeight = 360
 
-	TestEntitiesSpritesheetPath = "human0"
-	TestTilesSpritesheetPath    = "tile_set0"
+	TestHumanSpritesheetName = "human0"
+	TestTilesSpritesheetName = "tile_set0"
 )
 
 var (
 	MapRect = NewMatrix2D(-125, 125, -125, 125)
 	// MapRect = NewMatrix2D(-10, 10, -10, 10)
 
-	PlayerID   EntityID = EntityDefaultPlayer
-	CameraLock          = true
+	CameraLock = true
 
 	LastDiscardedTiles = 0
 )
@@ -43,21 +42,16 @@ type Game struct {
 }
 
 func (g *Game) init() error {
-	spritesheetTiles := &Spritesheet{
-		source:       g.assets.Spritesheet(TestTilesSpritesheetPath),
-		spriteWidth:  TileSize,
-		spriteHeight: TileSize,
-	}
-	spritesheetHuman := &Spritesheet{
-		source:       g.assets.Spritesheet(TestEntitiesSpritesheetPath),
-		spriteWidth:  TileSize,
-		spriteHeight: TileSize,
-	}
-	g.sprite.Set(SpritesheetTiles, spritesheetTiles)
-	g.sprite.Set(SpritesheetHuman, spritesheetHuman)
+	g.sprite.LoadSimpleSpritesheet(TestTilesSpritesheetName, SpritesheetTiles, TileSize)
+	g.sprite.LoadSimpleSpritesheet(TestHumanSpritesheetName, SpritesheetHuman, TileSize)
 
-	g.state.world.Init(&g.sprite) // TODO remove the need for draw manager and move this above
+	// TODO FIXME lazy stuff
+	for i := 0; i < 7; i++ {
+		g.sprite.RegisterTile(TileID(i+1), SpritesheetTiles, i, 0)
+	}
 
+	g.state.world.Init()
+	g.state.SetPlayerEntity(EntityDefaultPlayer)
 	g.draw.PositionCamera(0, 0) // FIXME properly setup initial camera pos
 	g.input.SetupDefaultKeymappings()
 	return nil
@@ -65,19 +59,20 @@ func (g *Game) init() error {
 
 func (g *Game) Update() error {
 	dt := g.time.Update()
+	uc := InferUpdateContext(&g.state, dt)
 	g.input.Update()
-	g.state.world.Update(dt, &g.state)
+	g.state.world.Update(&uc)
 
-	player := g.state.world.entities.Get(PlayerID)
+	player := g.state.PlayerEntity()
 
 	if g.input.JustControlled(ButtonB) {
-		PlayerID--
+		g.state.playerID--
 	}
 	if g.input.JustControlled(ButtonC) {
-		PlayerID++
+		g.state.playerID++
 	}
 
-	PlayerID = EntityID(ClampInt(int(PlayerID), 1, 4))
+	g.state.playerID = EntityID(ClampInt(int(g.state.playerID), 1, 4))
 
 	if g.input.JustControlled(ButtonZ) {
 		if CameraLock {
@@ -142,7 +137,7 @@ func (g *Game) Update() error {
 			forceX := deltaX / deltaLength
 			forceY := deltaY / deltaLength
 
-			entity.Push(forceX, forceY)
+			entity.Push(forceX*5, forceY*5)
 		}
 	}
 
@@ -156,7 +151,8 @@ func (g *Game) Update() error {
 	}
 
 	if g.input.Controlling(ButtonX) {
-		npc := helperMakeNPCEntity(player.posX+float64(DefaultPRNG.IntRanged(-5, 5)), player.posY+float64(DefaultPRNG.IntRanged(-5, 5)))
+		kind := EntityKindNPCRed + EntityKind(DefaultPRNG.IntRanged(0, 3)*1_0000)
+		npc := helperMakeNPCEntity(kind, player.posX+float64(DefaultPRNG.IntRanged(-5, 5)), player.posY+float64(DefaultPRNG.IntRanged(-5, 5)))
 		g.state.world.entities.Add(&npc)
 	}
 
@@ -192,7 +188,13 @@ func (g *Game) Draw(screen *ebiten.Image) {
 	// TODO make DrawTo not needed
 
 	g.draw.DrawTo(screen)
-	g.state.world.Draw(&g.draw, &g.sprite)
+	dc := DrawContext{
+		draw:    &g.draw,
+		sprites: &g.sprite,
+		random:  &g.random,
+		time:    &g.time,
+	}
+	g.state.world.Draw(&dc)
 
 	// TODO use DebugManager
 	ebitenutil.DebugPrintAt(screen, fmt.Sprintf("FPS: %.01f", ebiten.ActualFPS()), 0, 0)
@@ -214,12 +216,14 @@ func NewGame(assetsFS fs.FS) Game {
 		save:   NewSaveManager(),
 		debug:  NewDebugManager(),
 		scene:  NewSceneManager(),
-		sprite: NewSpriteManager(),
 		state:  NewStateManager(),
-		random: NewRandomManager(rand.Uint64()),
+		random: NewRandomManager(uint64(time.Now().UnixMilli())),
 	}
 
 	// TODO FIXME good lord
+	g.sprite = NewSpriteManager(&g.assets)
+	g.state.random = &g.random
+
 	g.draw = NewDrawManager()
 	g.draw.coordScale = TileSize
 

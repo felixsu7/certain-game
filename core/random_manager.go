@@ -2,6 +2,8 @@
 
 package core
 
+import "time"
+
 const (
 	upperMask = 0xFFFFFFFF80000000
 	lowerMask = 0x000000007FFFFFFF
@@ -14,7 +16,7 @@ const (
 )
 
 var (
-	DefaultPRNG = NewRandomManager(0)
+	DefaultPRNG = NewRandomManager(uint64(time.Now().UnixMilli()))
 )
 
 var matrixA = [2]uint64{0, 0xB5026F5AA96619E9}

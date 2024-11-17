@@ -2,19 +2,18 @@ package core
 
 type StateManager struct {
 	world    WorldManager
-	entities map[int]any // TODO FIXME WARNING dont use this yet
+	random   *RandomManager
+	playerID EntityID
 }
 
 func NewStateManager() StateManager {
-	return StateManager{
-		entities: make(map[int]any),
-	}
+	return StateManager{}
 }
 
-func (s *StateManager) GetEntityState(id int) any {
-	return s.entities[id]
+func (sm *StateManager) SetPlayerEntity(id EntityID) {
+	sm.playerID = id
 }
 
-func (s *StateManager) SetEntityState(id int, state *any) {
-	s.entities[id] = state
+func (sm *StateManager) PlayerEntity() *Entity {
+	return sm.world.entities.Get(sm.playerID)
 }

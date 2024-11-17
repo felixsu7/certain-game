@@ -27,6 +27,10 @@ func NewDrawManager() DrawManager {
 	}
 }
 
+func (dm *DrawManager) DirectlyDraw(img *ebiten.Image, op *ebiten.DrawImageOptions) {
+	dm.renderDest.DrawImage(img, op)
+}
+
 func (dm *DrawManager) DrawTo(dest *ebiten.Image) {
 	dm.renderDest = dest
 	newWindowWidth := float64(dest.Bounds().Dx())

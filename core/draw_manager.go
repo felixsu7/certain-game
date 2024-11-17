@@ -17,15 +17,13 @@ type DrawManager struct {
 	cameraZoom   float64
 	coordScale   float64
 	renderDest   *ebiten.Image
-	sprites      *SpriteManager
 }
 
-func NewDrawManager(sm *SpriteManager) DrawManager {
+func NewDrawManager() DrawManager {
 	return DrawManager{
 		windowWidth:  1,
 		windowHeight: 1,
 		cameraZoom:   1.0,
-		sprites:      sm,
 	}
 }
 
@@ -41,13 +39,14 @@ func (dm *DrawManager) DrawTo(dest *ebiten.Image) {
 func (dm *DrawManager) PositionCamera(x, y float64) {
 	// TODO this is probably kinda ehhhhhhhhhhh (the right side of the expression is for players to be actually centered)
 	dm.cameraX = x*dm.coordScale + (dm.coordScale / 2)
-	dm.cameraY = y*dm.coordScale + (dm.coordScale / 2)
+	// FIXME weird???
+	dm.cameraY = y*dm.coordScale - (dm.coordScale / 2)
 }
 
 func (dm *DrawManager) Zoom(factor float64) {
 	dm.cameraZoom = ClampFloat(factor, MinCameraZoom, MaxCameraZoom)
-	dm.windowWidth = dm.windowWidth * (1 / dm.cameraZoom)
-	dm.windowHeight = dm.windowHeight * (1 / dm.cameraZoom)
+	dm.windowWidth *= (1 / dm.cameraZoom)
+	dm.windowHeight *= (1 / dm.cameraZoom)
 
 }
 
@@ -75,10 +74,10 @@ func (dm *DrawManager) ZoomOut() {
 
 func (dm *DrawManager) DrawImage(image *ebiten.Image, x, y float64) {
 	op := &ebiten.DrawImageOptions{}
-	op.GeoM.Scale(dm.cameraZoom, dm.cameraZoom)                             // size
-	op.GeoM.Translate(dm.windowWidth/2, dm.windowHeight/2)                  // center
-	op.GeoM.Translate(-dm.cameraX*dm.cameraZoom, -dm.cameraY*dm.cameraZoom) // camera
-	op.GeoM.Translate(x*dm.cameraZoom, y*dm.cameraZoom)                     // position
+	op.GeoM.Scale(dm.cameraZoom, dm.cameraZoom)                            // size
+	op.GeoM.Translate(dm.windowWidth/2, dm.windowHeight/2)                 // center
+	op.GeoM.Translate(-dm.cameraX*dm.cameraZoom, dm.cameraY*dm.cameraZoom) // camera
+	op.GeoM.Translate(x*dm.cameraZoom, -y*dm.cameraZoom)                   // position
 
 	dm.renderDest.DrawImage(image, op)
 }

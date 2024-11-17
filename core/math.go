@@ -79,6 +79,14 @@ func VectorLength(x, y float64) float64 {
 	return math.Sqrt(x*x + y*y)
 }
 
+func VectorNormalize(x, y float64) (float64, float64) {
+	length := math.Sqrt(x*x + y*y)
+	if length != 0 {
+		return x / length, y / length
+	}
+	return 0, 0
+}
+
 // MATRIX
 
 type Matrix2D struct {

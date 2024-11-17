@@ -5,27 +5,28 @@ import (
 )
 
 type EntityManager struct {
-	storage       map[int]*Entity
-	counter       int
+	storage       map[EntityID]*Entity
+	counter       uint64
 	coordScale    float64
-	behaviorFuncs map[int]func(*Entity, float64, *StateManager)
-	spriteFuncs   map[int]func(*Entity, *SpriteManager) *ebiten.Image
+	behaviorFuncs map[EntityKind]func(*Entity, float64, *StateManager)
+	spriteFuncs   map[EntityKind]func(*Entity, *SpriteManager) *ebiten.Image
 }
 
 func NewEntityManager() EntityManager {
 	return EntityManager{
-		storage: make(map[int]*Entity),
+		storage: make(map[EntityID]*Entity),
 		//		coordScale:    1.0,
-		behaviorFuncs: make(map[int]func(*Entity, float64, *StateManager)),
-		spriteFuncs:   make(map[int]func(*Entity, *SpriteManager) *ebiten.Image),
+		behaviorFuncs: make(map[EntityKind]func(*Entity, float64, *StateManager)),
+		spriteFuncs:   make(map[EntityKind]func(*Entity, *SpriteManager) *ebiten.Image),
+		counter:       1,
 	}
 }
 
-func (em *EntityManager) SetBehaviorFunc(kind int, bf func(*Entity, float64, *StateManager)) {
+func (em *EntityManager) SetBehaviorFunc(kind EntityKind, bf func(*Entity, float64, *StateManager)) {
 	em.behaviorFuncs[kind] = bf
 }
 
-func (em *EntityManager) SetSpriteFunc(kind int, sf func(*Entity, *SpriteManager) *ebiten.Image) {
+func (em *EntityManager) SetSpriteFunc(kind EntityKind, sf func(*Entity, *SpriteManager) *ebiten.Image) {
 	em.spriteFuncs[kind] = sf
 }
 
@@ -35,27 +36,27 @@ func (em *EntityManager) SpecialBehavior(e *Entity, dt float64, sm *StateManager
 	}
 }
 
-func (em *EntityManager) Add(e *Entity) int {
-	if _, exists := em.storage[em.counter]; exists {
-		em.counter = len(em.storage)
+func (em *EntityManager) Add(e *Entity) EntityID {
+	if _, exists := em.storage[EntityID(em.counter)]; exists {
+		em.counter = uint64(len(em.storage))
 	}
-	e.id = em.counter
-	em.storage[em.counter] = e
+	e.id = EntityID(em.counter)
+	em.storage[EntityID(em.counter)] = e
 	em.counter++
-	return em.counter - 1
+	return EntityID(em.counter - 1)
 }
 
-func (em *EntityManager) Set(e *Entity, id int) {
+func (em *EntityManager) Set(e *Entity, id EntityID) {
 	e.id = id
 	em.storage[id] = e
 }
 
-func (em *EntityManager) Get(id int) *Entity {
+func (em *EntityManager) Get(id EntityID) *Entity {
 	return em.storage[id]
 }
 
-func (em *EntityManager) Remove(id int) {
-	em.storage[id].id = -1
+func (em *EntityManager) Remove(id EntityID) {
+	em.storage[id].id = 0
 	delete(em.storage, id)
 }
 
@@ -69,12 +70,12 @@ func (em *EntityManager) Update(dt float64, sm *StateManager) {
 	}
 }
 
-func (em EntityManager) DrawEntity(e *Entity, dm *DrawManager) {
-	sprite := em.spriteFuncs[e.kind](e, dm.sprites)
+func (em EntityManager) DrawEntity(e *Entity, dm *DrawManager, sm *SpriteManager) {
+	sprite := em.spriteFuncs[e.kind](e, sm)
 	dm.DrawImage(sprite, e.posX*em.coordScale, e.posY*em.coordScale)
 }
 
-func (em *EntityManager) Draw(dm *DrawManager) {
+func (em *EntityManager) Draw(dm *DrawManager, sm *SpriteManager) {
 	// TODO: render entities into a texture like what tile manager does
 	// TODO: good enough for now
 	visibleRegion := dm.VisibleRegion()
@@ -87,7 +88,7 @@ func (em *EntityManager) Draw(dm *DrawManager) {
 			}
 		*/
 		if entity.ShouldDraw(&visibleRegion) {
-			em.DrawEntity(entity, dm)
+			em.DrawEntity(entity, dm, sm)
 		}
 
 	}

@@ -8,13 +8,13 @@ const (
 )
 
 const (
-	nn           = 312
-	mm           = nn / 2
-	DEFAULT_SEED = 83558
+	nn              = 312
+	mm              = nn / 2
+	DefaultPRNGSeed = 83558
 )
 
 var (
-	DEFAULT_PRNG = NewRandomManager(0)
+	DefaultPRNG = NewRandomManager(0)
 )
 
 var matrixA = [2]uint64{0, 0xB5026F5AA96619E9}
@@ -28,7 +28,7 @@ func NewRandomManager(seed uint64) RandomManager {
 	rm := RandomManager{}
 
 	if seed == 0 {
-		rm.Seed(DEFAULT_SEED)
+		rm.Seed(DefaultPRNGSeed)
 	}
 
 	rm.Seed(seed)
@@ -47,7 +47,7 @@ func (rm *RandomManager) FloatRanged(l, h float64) float64 {
 
 func (rm *RandomManager) Seed(seed uint64) {
 	state := make([]uint64, nn)
-	counter := 1
+	var counter int
 	state[0] = seed
 	for counter = 1; counter < len(state); counter++ {
 		state[counter] = 6364136223846793005*(state[counter-1]^(state[counter-1]>>62)) + uint64(counter)
@@ -59,7 +59,7 @@ func (rm *RandomManager) Seed(seed uint64) {
 func (rm *RandomManager) Uint64() uint64 {
 	if rm.counter >= nn {
 		if rm.counter >= nn+1 {
-			rm.Seed(DEFAULT_SEED)
+			rm.Seed(DefaultPRNGSeed)
 		}
 		for i := 0; i < nn-1; i++ {
 			x := (rm.state[i] & upperMask) | (rm.state[i+1] & lowerMask)

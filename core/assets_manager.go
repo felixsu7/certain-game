@@ -20,8 +20,8 @@ func NewAssetManager(fs fs.FS) AssetManager {
 	}
 }
 
-func (am *AssetManager) Image(path string) *ebiten.Image {
-	rawFile, err := am.fs.Open(path)
+func (am *AssetManager) Spritesheet(name string) *ebiten.Image {
+	rawFile, err := am.fs.Open("assets/spritesheets/" + name + ".png")
 	if err != nil {
 		panic(err)
 	}
@@ -31,6 +31,6 @@ func (am *AssetManager) Image(path string) *ebiten.Image {
 		panic(err)
 	}
 
-	am.cache[path] = ebiten.NewImageFromImage(rawImage)
-	return am.cache[path]
+	am.cache[name] = ebiten.NewImageFromImage(rawImage)
+	return am.cache[name]
 }

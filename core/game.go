@@ -14,16 +14,16 @@ const (
 
 	LayoutHeight = 360
 
-	TestEntitiesSpritesheetPath = "assets/16x16-RPG-characters/sprites/old-style/02-bard.png"
-	TestTilesSpritesheetPath    = "assets/tile_set.png"
+	TestEntitiesSpritesheetPath = "human0"
+	TestTilesSpritesheetPath    = "tile_set0"
 )
 
 var (
 	MapRect = NewMatrix2D(-125, 125, -125, 125)
 	// MapRect = NewMatrix2D(-10, 10, -10, 10)
 
-	PlayerID   = 0
-	CameraLock = true
+	PlayerID   EntityID = EntityDefaultPlayer
+	CameraLock          = true
 
 	LastDiscardedTiles = 0
 )
@@ -43,10 +43,21 @@ type Game struct {
 }
 
 func (g *Game) init() error {
-	// TODO remove the need for assets manager
-	g.state.world.Init(&g.assets, &g.draw)
-	npcEntitySpritesheet := helperMakePlayerSpritesheet(g.assets.Image(TestEntitiesSpritesheetPath), 0)
-	g.sprite.Set(1, &npcEntitySpritesheet)
+	spritesheetTiles := &Spritesheet{
+		source:       g.assets.Spritesheet(TestTilesSpritesheetPath),
+		spriteWidth:  TileSize,
+		spriteHeight: TileSize,
+	}
+	spritesheetHuman := &Spritesheet{
+		source:       g.assets.Spritesheet(TestEntitiesSpritesheetPath),
+		spriteWidth:  TileSize,
+		spriteHeight: TileSize,
+	}
+	g.sprite.Set(SpritesheetTiles, spritesheetTiles)
+	g.sprite.Set(SpritesheetHuman, spritesheetHuman)
+
+	g.state.world.Init(&g.sprite) // TODO remove the need for draw manager and move this above
+
 	g.draw.PositionCamera(0, 0) // FIXME properly setup initial camera pos
 	g.input.SetupDefaultKeymappings()
 	return nil
@@ -66,7 +77,7 @@ func (g *Game) Update() error {
 		PlayerID++
 	}
 
-	PlayerID = ClampInt(PlayerID, 0, 3)
+	PlayerID = EntityID(ClampInt(int(PlayerID), 1, 4))
 
 	if g.input.JustControlled(ButtonZ) {
 		if CameraLock {
@@ -76,27 +87,26 @@ func (g *Game) Update() error {
 		}
 	}
 
-	if g.input.JustControlled(ButtonA) {
-		/*
-			fmt.Println("START DUMP")
-			fmt.Println("Visible Region")
-			fmt.Println(g.draw.VisibleRegion())
-			fmt.Println("Window Size")
-			fmt.Println(g.draw.windowWidth, g.draw.windowHeight)
-			fmt.Println("Camera Coords")
-			fmt.Println(g.draw.cameraX, g.draw.cameraY)
-			fmt.Println("Camera Zoom")
-			fmt.Println(g.draw.cameraZoom)
-			fmt.Println("Last Discarded Tiles")
-			fmt.Println(LastDiscardedTiles)
-			fmt.Println("Standing on")
-			fmt.Println(g.state.world.tiles.Get(int(player.posX), int(player.posY)))
-			fmt.Println("Player coordinates")
-			fmt.Println(player.posX, player.posY)
+	if g.input.JustControlled(Debug) {
+		// TODO
+		fmt.Println("START DUMP")
+		fmt.Println("Visible Region")
+		fmt.Println(g.draw.VisibleRegion())
+		fmt.Println("Window Size")
+		fmt.Println(g.draw.windowWidth, g.draw.windowHeight)
+		fmt.Println("Camera Coords")
+		fmt.Println(g.draw.cameraX, g.draw.cameraY)
+		fmt.Println("Camera Zoom")
+		fmt.Println(g.draw.cameraZoom)
+		fmt.Println("Last Discarded Tiles")
+		fmt.Println(LastDiscardedTiles)
+		fmt.Println("Standing on")
+		fmt.Println(g.state.world.tiles.Get(int(player.posX), int(player.posY)))
+		fmt.Println("Player coordinates")
+		fmt.Println(player.posX, player.posY)
 
-			fmt.Println(-float64(g.state.world.tiles.xOffset*g.state.world.tiles.tileSize), -float64(g.state.world.tiles.yOffset*g.state.world.tiles.tileSize))
-			fmt.Println(g.state.world.tiles.textureCache.Bounds().Dx(), g.state.world.tiles.textureCache.Bounds().Dy())
-		*/
+		fmt.Println(-float64(g.state.world.tiles.xOffset*g.state.world.tiles.tileSize), -float64(g.state.world.tiles.yOffset*g.state.world.tiles.tileSize))
+		fmt.Println(g.state.world.tiles.textureCache.Bounds().Dx(), g.state.world.tiles.textureCache.Bounds().Dy())
 	}
 
 	if g.input.JustControlled(ButtonE) {
@@ -146,23 +156,22 @@ func (g *Game) Update() error {
 	}
 
 	if g.input.Controlling(ButtonX) {
-		spritesheet := helperMakePlayerSpritesheet(g.assets.Image(TestEntitiesSpritesheetPath), 0)
-		npc := helperMakeNPCEntity(&spritesheet, player.posX+float64(DEFAULT_PRNG.IntRanged(-5, 5)), player.posY+float64(DEFAULT_PRNG.IntRanged(-5, 5)))
+		npc := helperMakeNPCEntity(player.posX+float64(DefaultPRNG.IntRanged(-5, 5)), player.posY+float64(DefaultPRNG.IntRanged(-5, 5)))
 		g.state.world.entities.Add(&npc)
 	}
 
 	// TODO FIXME dont use InputManager's values
 	if g.input.Controlling(LeftDirection) {
-		player.Walk(LeftDirection)
+		player.Walk(GeneralDirectionLeft)
 	}
 	if g.input.Controlling(RightDirection) {
-		player.Walk(RightDirection)
+		player.Walk(GeneralDirectionRight)
 	}
 	if g.input.Controlling(DownDirection) {
-		player.Walk(DownDirection)
+		player.Walk(GeneralDirectionDown)
 	}
 	if g.input.Controlling(UpDirection) {
-		player.Walk(UpDirection)
+		player.Walk(GeneralDirectionUp)
 	}
 
 	if player.posX != g.draw.cameraX || player.posY != g.draw.cameraY {
@@ -183,7 +192,7 @@ func (g *Game) Draw(screen *ebiten.Image) {
 	// TODO make DrawTo not needed
 
 	g.draw.DrawTo(screen)
-	g.state.world.Draw(&g.draw)
+	g.state.world.Draw(&g.draw, &g.sprite)
 
 	// TODO use DebugManager
 	ebitenutil.DebugPrintAt(screen, fmt.Sprintf("FPS: %.01f", ebiten.ActualFPS()), 0, 0)
@@ -211,7 +220,7 @@ func NewGame(assetsFS fs.FS) Game {
 	}
 
 	// TODO FIXME good lord
-	g.draw = NewDrawManager(&g.sprite)
+	g.draw = NewDrawManager()
 	g.draw.coordScale = TileSize
 
 	g.state.world = NewWorldManager(MapRect, TileSize)

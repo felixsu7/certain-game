@@ -22,7 +22,7 @@ func NewWorldManager(mapRect Matrix2D, tileSize int) WorldManager {
 		worldHeight: tm.height,
 		tiles:       tm,
 		entities:    em,
-		gen:         NewGenerationManager(DEFAULT_PRNG.IntRanged(0, MaxPositiveInteger)),
+		gen:         NewGenerationManager(DefaultPRNG.IntRanged(0, MaxPositiveInteger)),
 		physics:     NewPhysicsManager(),
 		forceRedraw: true,
 		coordScale:  float64(tileSize),
@@ -31,22 +31,13 @@ func NewWorldManager(mapRect Matrix2D, tileSize int) WorldManager {
 	return wm
 }
 
-func (wm *WorldManager) Init(am *AssetManager, dm *DrawManager) {
-	// TODO better way of handling this (especially TEST_TILESET)
-	tilesSpritesheet := &Spritesheet{
-		spriteWidth:  TileSize,
-		spriteHeight: TileSize,
-		source:       am.Image(TestTilesSpritesheetPath),
-	}
-
-	dm.sprites.Set(0, tilesSpritesheet)
-
+func (wm *WorldManager) Init(sm *SpriteManager) {
 	for i := 0; i < 16; i++ {
-		dm.sprites.RegisterTile(i+1, 0, i, 0)
+		sm.RegisterTile(TileID(i+1), SpritesheetTiles, i, 0)
 	}
 
-	wm.gen.GenerateTiles(&wm.tiles, am)
-	wm.gen.GenerateEntities(&wm.entities, am)
+	wm.gen.GenerateTiles(&wm.tiles)
+	wm.gen.GenerateEntities(&wm.entities)
 }
 
 func (wm *WorldManager) Refresh() {
@@ -58,11 +49,11 @@ func (wm *WorldManager) Update(dt float64, sm *StateManager) {
 	wm.entities.Update(dt, sm)
 }
 
-func (wm *WorldManager) Draw(dm *DrawManager) {
+func (wm *WorldManager) Draw(dm *DrawManager, sm *SpriteManager) {
 	if wm.forceRedraw {
-		wm.tiles.Refresh(dm)
+		wm.tiles.Refresh(dm, sm)
 		wm.forceRedraw = false
 	}
 	wm.tiles.Draw(dm)
-	wm.entities.Draw(dm)
+	wm.entities.Draw(dm, sm)
 }

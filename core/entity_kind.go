@@ -1,9 +1,7 @@
 package core
 
 /*
-	EntityKind First 48 bits are misc data (split into 3 fields of 2 bytes), middle 8 bits is the major kind, and last 8 bits is the minor kind.
-
-You apply the mask first then shift it
+EntityKind First 48 bits are misc data (split into 3 fields of 2 bytes), middle 8 bits is the major kind, and last 8 bits is the minor kind, you apply the mask first then shift it.
 */
 type EntityKind uint64
 

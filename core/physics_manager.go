@@ -6,13 +6,13 @@ const (
 	DefaultFriction = 100 // TODO this should be varied per entity (like ice or rocky tiles)
 )
 
-type GeneralDirection int
+type GeneralDirection uint
 
 const (
-	GeneralDirectionDown  GeneralDirection = 1
-	GeneralDirectionLeft  GeneralDirection = 2
-	GeneralDirectionUp    GeneralDirection = 3
-	GeneralDirectionRight GeneralDirection = 4
+	GeneralDirectionDown  GeneralDirection = 0
+	GeneralDirectionLeft  GeneralDirection = 1
+	GeneralDirectionUp    GeneralDirection = 2
+	GeneralDirectionRight GeneralDirection = 3
 )
 
 func RandomGeneralDirection() GeneralDirection {

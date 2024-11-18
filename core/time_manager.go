@@ -4,28 +4,42 @@ import (
 	"time"
 )
 
+type Timestamp int64
+
+func PresentTimestamp() Timestamp {
+	return Timestamp(time.Now().UnixMilli())
+}
+
+func (t Timestamp) TimeStruct() time.Time {
+	return time.UnixMilli(int64(t))
+}
+
+func (t Timestamp) FromPresent(secs float64) Timestamp {
+	return (t + Timestamp(secs*1000))
+}
+
 type TimeManager struct {
-	firstUpdate  time.Time
-	lastUpdate   time.Time
+	firstUpdate  Timestamp
+	lastUpdate   Timestamp
 	framesPassed int
-	delta        float64
 }
 
 func NewTimeManager() TimeManager {
-	firstUpdate := time.Now()
+	firstUpdate := PresentTimestamp()
 	return TimeManager{
 		firstUpdate: firstUpdate,
 		lastUpdate:  firstUpdate,
 	}
 }
 
-func (tm TimeManager) Delta() float64 {
-	return tm.delta
+func (tm *TimeManager) FromPresent(secs float64) Timestamp {
+	return (tm.lastUpdate + Timestamp(secs*1000))
 }
 
 func (tm *TimeManager) Update() float64 {
-	tm.delta = time.Since(tm.lastUpdate).Seconds()
-	tm.lastUpdate = time.Now()
+	present := PresentTimestamp()
+	delta := float64(present-tm.lastUpdate) / 1000
+	tm.lastUpdate = present
 	tm.framesPassed++
-	return tm.delta
+	return delta
 }

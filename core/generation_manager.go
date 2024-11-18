@@ -1,18 +1,19 @@
 package core
 
 type GenerationManager struct {
-	perlin Perlin
+	noise NoiseManager
 }
 
 func NewGenerationManager(seed int) GenerationManager {
+	noise := NewNoiseManager(seed)
 	return GenerationManager{
-		perlin: *NewPerlin(2, 2, 8, int64(seed)),
+		noise: noise,
 	}
 }
 
 func (gm *GenerationManager) RandomTile(x, y int) TileID {
-	v := ((gm.perlin.Noise2D(float64(x)*0.030, float64(y)*0.030) + 1) / 2) * 8
-	return TileID(v)
+	v := TileID(((gm.noise.Noise2D(float64(x)*0.030, float64(y)*0.030) + 1) / 2) * 7)
+	return TileIDSetMain + (v << TileIDTileShift)
 }
 
 func (gm *GenerationManager) GenerateTiles(tm *TileManager) {

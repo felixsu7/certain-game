@@ -69,6 +69,20 @@ func DecayToZero(v, d float64) float64 {
 	return 0.0
 }
 
+// BIT FUNCTIONS
+
+func SetBit(n uint64, pos uint) uint64 {
+	return n | (1 << pos)
+}
+
+func ClearBit(n uint64, pos uint) uint64 {
+	return n & (^(1 << pos))
+}
+
+func HasBit(n uint64, pos uint) bool {
+	return (n & (1 << pos)) > 0
+}
+
 // VECTOR FUNCTIONS
 
 func VectorDot(x, y float64) float64 {

@@ -6,7 +6,8 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 )
 
-// SpritesheetID First 4 bits is the major spritesheet kind (is it for entities, tiles, etc) and the last 12 is the spritesheet itself
+// SpritesheetID First 4 bits is the major spritesheet kind (is it for entities, tiles, etc) and the last 12 is the spritesheet itself, you apply the mask first then shift it
+
 type SpritesheetID uint16
 
 const (

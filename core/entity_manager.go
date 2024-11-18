@@ -47,7 +47,7 @@ func (em *EntityManager) Add(e *Entity) EntityID {
 
 func (em *EntityManager) Set(e *Entity, id EntityID) {
 	if _, ok := em.storage[id]; ok {
-		log.Fatalf("attempted to set id %d into an existing entity! (%#v)", id, e)
+		log.Fatalf("attempted to set id %X into an existing entity! (%#v)", id, e)
 	}
 	e.id = id
 	em.storage[id] = e
@@ -63,7 +63,7 @@ func (em *EntityManager) Get(id EntityID) *Entity {
 
 func (em *EntityManager) Remove(id EntityID) bool {
 	if _, ok := em.storage[id]; !ok {
-		log.Printf("attempted to remove an non-existing entity! (%d)", id)
+		log.Printf("attempted to remove an non-existing entity! (%X)", id)
 		return false
 	}
 	em.storage[id].id = EntityUnknown

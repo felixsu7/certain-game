@@ -47,7 +47,7 @@ func (g *Game) init() error {
 
 	// TODO FIXME lazy stuff
 	for i := 0; i < 7; i++ {
-		g.sprite.RegisterTile(TileID(i+1), SpritesheetTiles, i, 0)
+		g.sprite.RegisterTile(TileIDSetMain+TileID(i<<TileIDTileShift), SpritesheetTiles, i, 0)
 	}
 
 	g.state.world.Init()

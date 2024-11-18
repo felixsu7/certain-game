@@ -27,7 +27,7 @@ func (sm *SpriteManager) Set(id SpritesheetID, s *Spritesheet) {
 func (sm *SpriteManager) Get(id SpritesheetID) *Spritesheet {
 	spritesheet, ok := sm.spritesheets[id]
 	if !ok {
-		log.Fatalf("spritesheet %d does not exist!", id)
+		log.Fatalf("spritesheet %X does not exist!", id)
 	}
 	return spritesheet
 }
@@ -52,7 +52,11 @@ func (sm *SpriteManager) RegisterTile(kind TileID, sID SpritesheetID, x, y int) 
 }
 
 func (sm *SpriteManager) Tile(kind TileID) *ebiten.Image {
-	return sm.tileSprites[kind]
+	sprite, ok := sm.tileSprites[kind]
+	if !ok {
+		log.Printf("tile kind %X doesn't have a sprite!", kind)
+	}
+	return sprite
 }
 
 /*

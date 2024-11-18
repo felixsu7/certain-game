@@ -40,12 +40,12 @@ func (wm *WorldManager) Refresh() {
 	wm.forceRedraw = true
 }
 
-func (wm *WorldManager) Update(uc *UpdateContext) {
+func (wm *WorldManager) Update(uc *UpdatingContext) {
 	wm.tiles.Update()
 	wm.entities.Update(uc)
 }
 
-func (wm *WorldManager) Draw(dc *DrawContext) {
+func (wm *WorldManager) Draw(dc *DrawingContext) {
 	if wm.forceRedraw {
 		wm.tiles.Refresh(dc)
 		wm.forceRedraw = false

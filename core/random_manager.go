@@ -43,7 +43,7 @@ func (rm *RandomManager) IntRanged(l, h int) int {
 }
 
 func (rm *RandomManager) FloatRanged(l, h float64) float64 {
-	// TODO
+	// TODO implemented IntRanged but for floats
 	return 0
 }
 

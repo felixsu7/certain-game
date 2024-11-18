@@ -6,8 +6,6 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 )
 
-type SpritesheetID uint64
-
 type SpriteManager struct {
 	assets       *AssetManager
 	spritesheets map[SpritesheetID]*Spritesheet
@@ -50,7 +48,7 @@ func (sm *SpriteManager) LoadSimpleSpritesheet(name string, id SpritesheetID, sp
 
 func (sm *SpriteManager) RegisterTile(kind TileID, sID SpritesheetID, x, y int) {
 	// TODO FIXME remove SpriteXY
-	sm.tileSprites[kind] = sm.spritesheets[sID].SpriteXY(x, y)
+	sm.tileSprites[kind] = sm.spritesheets[sID].Sprite(x, y)
 }
 
 func (sm *SpriteManager) Tile(kind TileID) *ebiten.Image {

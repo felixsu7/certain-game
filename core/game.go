@@ -65,16 +65,16 @@ func (g *Game) Update() error {
 
 	player := g.state.PlayerEntity()
 
-	if g.input.JustControlled(ButtonB) {
+	if g.input.JustControlled(ControlButtonB) {
 		g.state.playerID--
 	}
-	if g.input.JustControlled(ButtonC) {
+	if g.input.JustControlled(ControlButtonC) {
 		g.state.playerID++
 	}
 
 	g.state.playerID = EntityID(ClampInt(int(g.state.playerID), 1, 4))
 
-	if g.input.JustControlled(ButtonZ) {
+	if g.input.JustControlled(ControlButtonZ) {
 		if CameraLock {
 			CameraLock = false
 		} else {
@@ -82,8 +82,8 @@ func (g *Game) Update() error {
 		}
 	}
 
-	if g.input.JustControlled(Debug) {
-		// TODO
+	if g.input.JustControlled(ControlDebug) {
+		// TODO move this into DebugManager
 		fmt.Println("START DUMP")
 		fmt.Println("Visible Region")
 		fmt.Println(g.draw.VisibleRegion())
@@ -104,17 +104,17 @@ func (g *Game) Update() error {
 		fmt.Println(g.state.world.tiles.textureCache.Bounds().Dx(), g.state.world.tiles.textureCache.Bounds().Dy())
 	}
 
-	if g.input.JustControlled(ButtonE) {
+	if g.input.JustControlled(ControlButtonE) {
 		g.draw.ZoomIn()
 		g.Refresh()
 	}
 
-	if g.input.JustControlled(ButtonF) {
+	if g.input.JustControlled(ControlButtonF) {
 		g.draw.ZoomOut()
 		g.Refresh()
 	}
 
-	if g.input.JustControlled(ButtonA) {
+	if g.input.JustControlled(ControlButtonA) {
 		for _, entity := range g.state.world.entities.storage {
 			forceX := (g.random.Float() - 0.5) * 2
 			forceY := (g.random.Float() - 0.5) * 2
@@ -123,7 +123,7 @@ func (g *Game) Update() error {
 		}
 	}
 
-	if g.input.Controlling(ButtonD) {
+	if g.input.Controlling(ControlButtonD) {
 		for _, entity := range g.state.world.entities.storage {
 			deltaX := player.posX - entity.posX
 			deltaY := player.posY - entity.posY
@@ -141,7 +141,7 @@ func (g *Game) Update() error {
 		}
 	}
 
-	if g.input.JustControlled(ButtonY) {
+	if g.input.JustControlled(ControlButtonY) {
 		if ebiten.IsFullscreen() {
 			ebiten.SetFullscreen(false)
 		} else {
@@ -150,23 +150,23 @@ func (g *Game) Update() error {
 		g.Refresh()
 	}
 
-	if g.input.Controlling(ButtonX) {
-		kind := EntityKindNPCRed + EntityKind(DefaultPRNG.IntRanged(0, 3)*1_0000)
+	if g.input.Controlling(ControlButtonX) {
+		kind := EntityKindNPC + (EntityKind(DefaultPRNG.IntRanged(1, 4) << EntityKindMinorShift))
 		npc := helperMakeNPCEntity(kind, player.posX+float64(DefaultPRNG.IntRanged(-5, 5)), player.posY+float64(DefaultPRNG.IntRanged(-5, 5)))
 		g.state.world.entities.Add(&npc)
 	}
 
 	// TODO FIXME dont use InputManager's values
-	if g.input.Controlling(LeftDirection) {
+	if g.input.Controlling(ControlDirectionLeft) {
 		player.Walk(GeneralDirectionLeft)
 	}
-	if g.input.Controlling(RightDirection) {
+	if g.input.Controlling(ControlDirectionRight) {
 		player.Walk(GeneralDirectionRight)
 	}
-	if g.input.Controlling(DownDirection) {
+	if g.input.Controlling(ControlDirectionDown) {
 		player.Walk(GeneralDirectionDown)
 	}
-	if g.input.Controlling(UpDirection) {
+	if g.input.Controlling(ControlDirectionUp) {
 		player.Walk(GeneralDirectionUp)
 	}
 
@@ -177,7 +177,7 @@ func (g *Game) Update() error {
 		g.Refresh()
 	}
 
-	if g.input.Controlling(Nothing) {
+	if g.input.Controlling(ControlNothing) {
 		player.state.walking = 0
 	}
 
@@ -188,11 +188,12 @@ func (g *Game) Draw(screen *ebiten.Image) {
 	// TODO make DrawTo not needed
 
 	g.draw.DrawTo(screen)
-	dc := DrawContext{
+	dc := DrawingContext{
 		draw:    &g.draw,
 		sprites: &g.sprite,
 		random:  &g.random,
 		time:    &g.time,
+		state:   &g.state,
 	}
 	g.state.world.Draw(&dc)
 

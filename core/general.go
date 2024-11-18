@@ -2,14 +2,24 @@ package core
 
 import "github.com/hajimehoshi/ebiten/v2"
 
-type DrawContext struct {
+// DrawingContext Contains fields that are useful in a drawing context
+type DrawingContext struct {
 	draw    *DrawManager
 	sprites *SpriteManager
 	random  *RandomManager
 	time    *TimeManager
+	state   *StateManager
 }
 
-type UpdateContext struct {
+// EntityDrawDescriber Describes how an entity should be drawn, might turned into a generic struct
+type EntityDrawDescriber struct {
+	source *ebiten.Image
+	posX   float64
+	posY   float64
+}
+
+// UpdatingContext Contains fields that are useful in a updating content
+type UpdatingContext struct {
 	state    *StateManager
 	time     *TimeManager
 	physics  *PhysicsManager
@@ -20,8 +30,8 @@ type UpdateContext struct {
 	delta    float64
 }
 
-func InferUpdateContext(sm *StateManager, delta float64) UpdateContext {
-	return UpdateContext{
+func InferUpdateContext(sm *StateManager, delta float64) UpdatingContext {
+	return UpdatingContext{
 		state:    sm,
 		random:   sm.random,
 		time:     sm.world.physics.time,
@@ -31,10 +41,4 @@ func InferUpdateContext(sm *StateManager, delta float64) UpdateContext {
 		tiles:    &sm.world.tiles,
 		delta:    delta,
 	}
-}
-
-type EntityDrawDescriber struct {
-	source *ebiten.Image
-	posX   float64
-	posY   float64
 }

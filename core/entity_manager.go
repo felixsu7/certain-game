@@ -8,27 +8,29 @@ type EntityManager struct {
 	storage       map[EntityID]*Entity
 	counter       uint64
 	coordScale    float64
-	behaviorFuncs map[EntityKind]func(*Entity, *UpdateContext)
-	spriteFuncs   map[EntityKind]func(*Entity, *DrawContext) *EntityDrawDescriber
+	behaviorFuncs map[EntityKind]BehaviorFunc
+	spriteFuncs   map[EntityKind]SpriteFunc
 }
 
 func NewEntityManager() EntityManager {
 	return EntityManager{
 		storage: make(map[EntityID]*Entity),
 		//		coordScale:    1.0,
-		behaviorFuncs: make(map[EntityKind]func(*Entity, *UpdateContext)),
-		spriteFuncs:   make(map[EntityKind]func(*Entity, *DrawContext) *EntityDrawDescriber),
+		behaviorFuncs: make(map[EntityKind]BehaviorFunc),
+		spriteFuncs:   make(map[EntityKind]SpriteFunc),
 		counter:       1,
 	}
 }
 
-func (em *EntityManager) SetEntityKindFuncs(kind EntityKind, bf func(*Entity, *UpdateContext), sf func(*Entity, *DrawContext) *EntityDrawDescriber) {
+func (em *EntityManager) SetEntityKindFuncs(kind EntityKind, bf BehaviorFunc, sf SpriteFunc) {
+	kind = (kind & EntityKindMajorMask) >> EntityKindMajorShift
 	em.behaviorFuncs[kind] = bf
 	em.spriteFuncs[kind] = sf
 }
 
-func (em *EntityManager) SpecialBehavior(e *Entity, uc *UpdateContext) {
-	if behavior, exists := em.behaviorFuncs[e.kind]; exists {
+func (em *EntityManager) SpecialBehavior(e *Entity, uc *UpdatingContext) {
+	kind := (e.kind & EntityKindMajorMask) >> EntityKindMajorShift
+	if behavior, exists := em.behaviorFuncs[kind]; exists {
 		behavior(e, uc)
 	}
 }
@@ -73,7 +75,7 @@ func (em EntityManager) Count() int {
 	return len(em.storage)
 }
 
-func (em *EntityManager) Update(uc *UpdateContext) {
+func (em *EntityManager) Update(uc *UpdatingContext) {
 	for _, e := range em.storage {
 		// TODO FIXME default behavior flag check?
 		// TODO add the go keyword for environments that isnt single-threaded
@@ -82,27 +84,22 @@ func (em *EntityManager) Update(uc *UpdateContext) {
 	}
 }
 
-func (em EntityManager) DrawEntity(e *Entity, dc *DrawContext) {
-	sprite, ok := em.spriteFuncs[e.kind]
+func (em EntityManager) DrawEntity(e *Entity, dc *DrawingContext) {
+	kind := (e.kind & EntityKindMajorMask) >> EntityKindMajorShift
+	sprite, ok := em.spriteFuncs[kind]
 	if !ok {
-		log.Fatalf("entity kind %i doesn't have a sprite func!", e.kind)
+		log.Fatalf("entity major kind (%X from %X)  doesn't have a sprite func!", kind, e.kind)
 	}
 	describe := sprite(e, dc)
-	dc.draw.DrawImage(describe.source, describe.posX*em.coordScale, describe.posY*em.coordScale)
+	dc.draw.Draw(describe.source, describe.posX*em.coordScale, describe.posY*em.coordScale)
 }
 
-func (em *EntityManager) Draw(dc *DrawContext) {
+func (em *EntityManager) Draw(dc *DrawingContext) {
 	// TODO: render entities into a texture like what tile manager does
 	// TODO: good enough for now
 	visibleRegion := dc.draw.VisibleRegion()
 
 	for _, entity := range em.storage {
-		/*
-			sprite_width, sprite_height := float64(entity.spritesheet.sprite_width), float64(entity.spritesheet.sprite_height)
-			if entity.x+sprite_width < visible_region.x0 || entity.x > visible_region.x1 || entity.y+sprite_height < visible_region.y0 || entity.y > visible_region.y1 {
-				continue
-			}
-		*/
 		if entity.ShouldDraw(&visibleRegion) {
 			em.DrawEntity(entity, dc)
 		}

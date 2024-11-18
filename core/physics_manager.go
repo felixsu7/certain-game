@@ -27,8 +27,7 @@ func NewPhysicsManager() PhysicsManager {
 	return PhysicsManager{}
 }
 
-// TODO FIXME
-func (pm *PhysicsManager) UpdateEntity(e *Entity, uc *UpdateContext) {
+func (pm *PhysicsManager) UpdateEntity(e *Entity, uc *UpdatingContext) {
 	// TODO make the speed limit and friction vary on different kinds of entities
 	// friction := sm.world.tiles.GetFriction(e.posX, e.posY)
 	e.posX += e.velocityX * uc.delta

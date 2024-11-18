@@ -25,15 +25,18 @@ func (am *AssetManager) Image(name string) *ebiten.Image {
 	rawFile, err := am.fs.Open("assets/images/" + name + ".png")
 	if err != nil {
 		log.Println(err)
+
 		return nil
 	}
 
 	rawImage, _, err := image.Decode(rawFile)
 	if err != nil {
 		log.Println(err)
+
 		return nil
 	}
 
 	am.cache[name] = ebiten.NewImageFromImage(rawImage)
+
 	return am.cache[name]
 }

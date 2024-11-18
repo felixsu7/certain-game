@@ -35,14 +35,8 @@ func (gm *GenerationManager) GenerateEntities(em *EntityManager) {
 	player4 := em.helperMakePlayer(EntityKindPlayerCyan, 4)
 	em.Add(&player4)
 
-	em.SetEntityKindFuncs(EntityKindPlayerRed, DefaultPlayerBehaviorFunc, DefaultPlayerSpriteFunc)
-	em.SetEntityKindFuncs(EntityKindPlayerPink, DefaultPlayerBehaviorFunc, DefaultPlayerSpriteFunc)
-	em.SetEntityKindFuncs(EntityKindPlayerBlue, DefaultPlayerBehaviorFunc, DefaultPlayerSpriteFunc)
-	em.SetEntityKindFuncs(EntityKindPlayerCyan, DefaultPlayerBehaviorFunc, DefaultPlayerSpriteFunc)
-	em.SetEntityKindFuncs(EntityKindNPCRed, BasicNPCBehavior, DefaultNPCSpriteFunc)
-	em.SetEntityKindFuncs(EntityKindNPCPink, BasicNPCBehavior, DefaultNPCSpriteFunc)
-	em.SetEntityKindFuncs(EntityKindNPCBlue, BasicNPCBehavior, DefaultNPCSpriteFunc)
-	em.SetEntityKindFuncs(EntityKindNPCCyan, BasicNPCBehavior, DefaultNPCSpriteFunc)
+	em.SetEntityKindFuncs(EntityKindPlayer, DefaultPlayerBehaviorFunc, DefaultPlayerSpriteFunc)
+	em.SetEntityKindFuncs(EntityKindNPC, BasicNPCBehavior, DefaultNPCSpriteFunc)
 }
 
 // TODO FIXME not here

@@ -12,17 +12,17 @@ const (
 func MaxInt(a, b int) int {
 	if a > b {
 		return a
-	} else {
-		return b
 	}
+	return b
+
 }
 
 func MaxFloat(a, b float64) float64 {
 	if a > b {
 		return a
-	} else {
-		return b
 	}
+	return b
+
 }
 
 func ClampInt(v, l, h int) int {
@@ -79,7 +79,7 @@ func VectorLength(x, y float64) float64 {
 	return math.Sqrt(x*x + y*y)
 }
 
-func VectorNormalize(x, y float64) (float64, float64) {
+func VectorNormalize(x, y float64) (nx, ny float64) {
 	length := math.Sqrt(x*x + y*y)
 	if length != 0 {
 		return x / length, y / length
@@ -114,10 +114,10 @@ func NewMatrix2DFromInts(x0, x1, y0, y1 int) Matrix2D {
 	}
 }
 
-func (m Matrix2D) AsInts() (int, int, int, int) {
+func (m Matrix2D) AsInts() (x0, x1, y0, y1 int) {
 	return int(m.x0), int(m.x1), int(m.y0), int(m.y1)
 }
 
-func (m Matrix2D) AsFloats() (float64, float64, float64, float64) {
+func (m Matrix2D) AsFloats() (x0, x1, y0, y1 float64) {
 	return m.x0, m.x1, m.y0, m.y1
 }

@@ -4,16 +4,6 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 )
 
-type TileID uint64
-
-// First 2 digits is the tileset selector, midddle 3 is the tile itself, and last 3 is the misc data
-const TileUnknown = 10_000_000
-
-const (
-	SpritesheetTiles SpritesheetID = 1001
-	SpritesheetHuman SpritesheetID = 2001
-)
-
 type TileManager struct {
 	storage      []TileID
 	size         int
@@ -41,7 +31,7 @@ func NewTileManager(mapRect Matrix2D, tileSize int) TileManager {
 	return tm
 }
 
-func (tm *TileManager) Refresh(dc *DrawContext) {
+func (tm *TileManager) Refresh(dc *DrawingContext) {
 	if tm.textureCache == nil || dc.draw.windowWidth != float64(tm.textureCache.Bounds().Dx()) || dc.draw.windowHeight != float64(tm.textureCache.Bounds().Dy()) {
 		if tm.textureCache != nil {
 			tm.textureCache.Deallocate()
@@ -75,14 +65,14 @@ func (tm *TileManager) Fill(tile TileID, rect Matrix2D) {
 }
 
 func (tm *TileManager) Update() {
-	// TODO
+	// TODO tiles dont need to be updated for now
 }
 
-func (tm *TileManager) To2DIndex(i int) (int, int) {
+func (tm *TileManager) To2DIndex(i int) (x, y int) {
 	return (i % tm.width) - tm.xOffset, (i / tm.width) - tm.yOffset
 }
 
-func (tm *TileManager) remakeTexture(dc *DrawContext) {
+func (tm *TileManager) remakeTexture(dc *DrawingContext) {
 	tm.textureCache.Clear()
 	// TODO somehow instead of dc.draw.VisibleRegion(), use tm.textureCache sizes
 	x0, x1, y0, y1 := dc.draw.VisibleRegion().AsFloats()
@@ -93,8 +83,9 @@ func (tm *TileManager) remakeTexture(dc *DrawContext) {
 
 	// TODO FIXME imagine 1000x1000 world....
 	for i, tile := range tm.storage {
-		if tile == 0 {
+		if tile == TileZero {
 			discardedTiles++
+
 			continue
 		}
 
@@ -103,6 +94,7 @@ func (tm *TileManager) remakeTexture(dc *DrawContext) {
 
 		if (tileX*(tileSize)+tileSize)/dc.draw.cameraZoom < x0-tileSize || (tileX*(tileSize))/dc.draw.cameraZoom > x1 || (tileY*(tileSize)+tileSize)/dc.draw.cameraZoom < y0-tileSize || (tileY*(tileSize))/dc.draw.cameraZoom > y1+tileSize {
 			discardedTiles++
+
 			continue
 		}
 
@@ -119,7 +111,7 @@ func (tm *TileManager) remakeTexture(dc *DrawContext) {
 	LastDiscardedTiles = discardedTiles
 }
 
-func (tm *TileManager) Draw(dc *DrawContext) {
+func (tm *TileManager) Draw(dc *DrawingContext) {
 	op := &ebiten.DrawImageOptions{}
 	// TODO FIXME we draw directly to the renderDest for now
 	dc.draw.DirectlyDraw(tm.textureCache, op)

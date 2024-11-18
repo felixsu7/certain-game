@@ -27,16 +27,37 @@ func NewDrawManager() DrawManager {
 	}
 }
 
-func (dm *DrawManager) DirectlyDraw(img *ebiten.Image, op *ebiten.DrawImageOptions) {
-	dm.renderDest.DrawImage(img, op)
-}
-
 func (dm *DrawManager) DrawTo(dest *ebiten.Image) {
 	dm.renderDest = dest
 	newWindowWidth := float64(dest.Bounds().Dx())
 	newWindowHeight := float64(dest.Bounds().Dy())
 
 	dm.windowWidth, dm.windowHeight = newWindowWidth, newWindowHeight
+}
+
+func (dm *DrawManager) DirectlyDraw(img *ebiten.Image, op *ebiten.DrawImageOptions) {
+	dm.renderDest.DrawImage(img, op)
+}
+
+func (dm *DrawManager) Draw(image *ebiten.Image, x, y float64) {
+	op := &ebiten.DrawImageOptions{}
+	op.GeoM.Scale(dm.cameraZoom, dm.cameraZoom)                            // size
+	op.GeoM.Translate(dm.windowWidth/2, dm.windowHeight/2)                 // center
+	op.GeoM.Translate(-dm.cameraX*dm.cameraZoom, dm.cameraY*dm.cameraZoom) // camera
+	op.GeoM.Translate(x*dm.cameraZoom, -y*dm.cameraZoom)                   // position
+
+	dm.renderDest.DrawImage(image, op)
+}
+
+func (dm DrawManager) VisibleRegion() Matrix2D {
+	m := Matrix2D{
+		x0: -(dm.windowWidth/dm.cameraZoom/2 - dm.cameraX),
+		x1: (dm.windowWidth/dm.cameraZoom/2 + dm.cameraX),
+		y0: -(dm.windowHeight/dm.cameraZoom/2 - dm.cameraY),
+		y1: (dm.windowHeight/dm.cameraZoom/2 + dm.cameraY),
+	}
+
+	return m
 
 }
 
@@ -74,26 +95,4 @@ func (dm *DrawManager) ZoomOut() {
 		return
 	}
 	dm.cameraZoom += 1.0
-}
-
-func (dm *DrawManager) DrawImage(image *ebiten.Image, x, y float64) {
-	op := &ebiten.DrawImageOptions{}
-	op.GeoM.Scale(dm.cameraZoom, dm.cameraZoom)                            // size
-	op.GeoM.Translate(dm.windowWidth/2, dm.windowHeight/2)                 // center
-	op.GeoM.Translate(-dm.cameraX*dm.cameraZoom, dm.cameraY*dm.cameraZoom) // camera
-	op.GeoM.Translate(x*dm.cameraZoom, -y*dm.cameraZoom)                   // position
-
-	dm.renderDest.DrawImage(image, op)
-}
-
-func (dm DrawManager) VisibleRegion() Matrix2D {
-	m := Matrix2D{
-		x0: -(dm.windowWidth/dm.cameraZoom/2 - dm.cameraX),
-		x1: (dm.windowWidth/dm.cameraZoom/2 + dm.cameraX),
-		y0: -(dm.windowHeight/dm.cameraZoom/2 - dm.cameraY),
-		y1: (dm.windowHeight/dm.cameraZoom/2 + dm.cameraY),
-	}
-
-	return m
-
 }

@@ -8,13 +8,11 @@ const (
 )
 
 type Entity struct {
-	id        EntityID
-	kind      EntityKind
-	posX      float64
-	posY      float64
-	velocityX float64
-	velocityY float64
-	speed     float64
+	id       EntityID
+	kind     EntityKind
+	pos      Vector2D
+	velocity Vector2D
+	speed    float64
 	// TODO how do you make this flexible?
 	state EntityState
 }
@@ -36,13 +34,13 @@ func (e *Entity) ShouldDraw(r *Matrix2D) bool {
 }
 
 func (e *Entity) Move(x, y float64) {
-	e.posX += x
-	e.posY += y
+	e.pos.x += x
+	e.pos.y += y
 }
 
 func (e *Entity) Push(x, y float64) {
-	e.velocityX += x
-	e.velocityY += y
+	e.velocity.x += x
+	e.velocity.y += y
 }
 
 func (e *Entity) Walk(direction GeneralDirection) {

@@ -5,27 +5,40 @@ import (
 )
 
 type EntityManager struct {
-	storage       map[EntityID]*Entity
-	counter       uint64
-	coordScale    float64
-	behaviorFuncs map[EntityKind]BehaviorFunc
-	spriteFuncs   map[EntityKind]SpriteFunc
+	storage          map[EntityID]*Entity
+	counter          uint64
+	coordScale       float64
+	behaviorFuncs    map[EntityKind]BehaviorFunc
+	spriteFuncs      map[EntityKind]SpriteFunc
+	boundingBoxFuncs map[EntityKind]BoundingBoxFunc
 }
 
 func NewEntityManager() EntityManager {
 	return EntityManager{
 		storage: make(map[EntityID]*Entity),
 		//		coordScale:    1.0,
-		behaviorFuncs: make(map[EntityKind]BehaviorFunc),
-		spriteFuncs:   make(map[EntityKind]SpriteFunc),
-		counter:       1,
+		behaviorFuncs:    make(map[EntityKind]BehaviorFunc),
+		spriteFuncs:      make(map[EntityKind]SpriteFunc),
+		boundingBoxFuncs: make(map[EntityKind]BoundingBoxFunc),
+		counter:          1,
 	}
 }
 
-func (em *EntityManager) SetEntityKindFuncs(kind EntityKind, bf BehaviorFunc, sf SpriteFunc) {
+func (em *EntityManager) SetEntityKindFuncs(kind EntityKind, bf BehaviorFunc, sf SpriteFunc, bbf BoundingBoxFunc) {
 	kind = (kind & EntityKindMajorMask) >> EntityKindMajorShift
 	em.behaviorFuncs[kind] = bf
 	em.spriteFuncs[kind] = sf
+	em.boundingBoxFuncs[kind] = bbf
+}
+
+func (em *EntityManager) AABB(e *Entity, uc *UpdatingContext) Box {
+	kind := (e.kind & EntityKindMajorMask) >> EntityKindMajorShift
+	aabb, ok := em.boundingBoxFuncs[kind]
+	if !ok {
+		log.Printf("entity kind %X doesn't have an AABB func!", kind)
+		return Box{}
+	}
+	return aabb(e, uc)
 }
 
 func (em *EntityManager) SpecialBehavior(e *Entity, uc *UpdatingContext) {

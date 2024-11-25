@@ -66,10 +66,10 @@ func (g *Game) Update() error {
 	player := g.state.PlayerEntity()
 
 	if g.input.JustControlled(ControlButtonB) {
-		g.state.playerID--
+		player.speed -= 1
 	}
 	if g.input.JustControlled(ControlButtonC) {
-		g.state.playerID++
+		player.speed += 1
 	}
 
 	g.state.playerID = EntityID(ClampInt(int(g.state.playerID), 1, 4))
@@ -96,9 +96,9 @@ func (g *Game) Update() error {
 		fmt.Println("Last Discarded Tiles")
 		fmt.Println(LastDiscardedTiles)
 		fmt.Println("Standing on")
-		fmt.Println(g.state.world.tiles.Get(int(player.posX), int(player.posY)))
+		fmt.Println(g.state.world.tiles.Get(int(player.pos.x), int(player.pos.y)))
 		fmt.Println("Player coordinates")
-		fmt.Println(player.posX, player.posY)
+		fmt.Println(player.pos.x, player.pos.y)
 
 		fmt.Println(-float64(g.state.world.tiles.xOffset*g.state.world.tiles.tileSize), -float64(g.state.world.tiles.yOffset*g.state.world.tiles.tileSize))
 		fmt.Println(g.state.world.tiles.textureCache.Bounds().Dx(), g.state.world.tiles.textureCache.Bounds().Dy())
@@ -125,19 +125,9 @@ func (g *Game) Update() error {
 
 	if g.input.Controlling(ControlButtonD) {
 		for _, entity := range g.state.world.entities.storage {
-			deltaX := player.posX - entity.posX
-			deltaY := player.posY - entity.posY
+			force := player.pos.Sub(entity.pos).Normalize()
 
-			deltaLength := VectorLength(deltaX, deltaY)
-
-			if deltaLength == 0.0 {
-				continue
-			}
-
-			forceX := deltaX / deltaLength
-			forceY := deltaY / deltaLength
-
-			entity.Push(forceX*5, forceY*5)
+			entity.Push(force.x*5, force.y*5)
 		}
 	}
 
@@ -152,7 +142,7 @@ func (g *Game) Update() error {
 
 	if g.input.Controlling(ControlButtonX) {
 		kind := EntityKindNPC + (EntityKind(DefaultPRNG.IntRanged(1, 4) << EntityKindMinorShift))
-		npc := helperMakeNPCEntity(kind, player.posX+float64(DefaultPRNG.IntRanged(-5, 5)), player.posY+float64(DefaultPRNG.IntRanged(-5, 5)))
+		npc := helperMakeNPCEntity(kind, Vector2D{player.pos.x + float64(DefaultPRNG.IntRanged(-5, 5)), player.pos.y + float64(DefaultPRNG.IntRanged(-5, 5))})
 		g.state.world.entities.Add(&npc)
 	}
 
@@ -170,9 +160,9 @@ func (g *Game) Update() error {
 		player.Walk(GeneralDirectionUp)
 	}
 
-	if player.posX != g.draw.cameraX || player.posY != g.draw.cameraY {
+	if player.pos.x != g.draw.cameraX || player.pos.y != g.draw.cameraY {
 		if CameraLock {
-			g.draw.PositionCamera(player.posX, player.posY)
+			g.draw.PositionCamera(player.pos.x, player.pos.y)
 		}
 		g.Refresh()
 	}
@@ -201,6 +191,7 @@ func (g *Game) Draw(screen *ebiten.Image) {
 	ebitenutil.DebugPrintAt(screen, fmt.Sprintf("FPS: %.01f", ebiten.ActualFPS()), 0, 0)
 	ebitenutil.DebugPrintAt(screen, fmt.Sprintf("TPS: %.01f", ebiten.ActualTPS()), 0, 16)
 	ebitenutil.DebugPrintAt(screen, fmt.Sprintf("Entities Count: %d", g.state.world.entities.Count()), 0, 32)
+	ebitenutil.DebugPrintAt(screen, fmt.Sprintf("Coordinates: %.01f, %.01f", g.state.PlayerEntity().pos.x, g.state.PlayerEntity().pos.y), 0, 48)
 }
 
 func (g *Game) Layout(outsideWidth, outsideHeight int) (screenWidth, screenHeight int) {
@@ -229,8 +220,6 @@ func NewGame(assetsFS fs.FS) Game {
 	g.draw.coordScale = TileSize
 
 	g.state.world = NewWorldManager(MapRect, TileSize)
-
-	g.state.world.physics.time = &g.time
 
 	err := g.init()
 	if err != nil {

@@ -17,3 +17,11 @@ const (
 
 	TileIDSetMain TileID = 0x0000_01_00
 )
+
+type TileRegion struct {
+	topLeftX    int
+	topLeftY    int
+	bottomLeftX int
+	bottomLeftY int
+	tiles       []TileID
+}

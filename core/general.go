@@ -21,7 +21,6 @@ type EntityDrawDescriber struct {
 // UpdatingContext Contains fields that are useful in a updating content
 type UpdatingContext struct {
 	state    *StateManager
-	time     *TimeManager
 	physics  *PhysicsManager
 	world    *WorldManager
 	entities *EntityManager
@@ -30,11 +29,15 @@ type UpdatingContext struct {
 	delta    float64
 }
 
+func (uc *UpdatingContext) EntityCurrentTile(e *Entity) (TileID, TileData) {
+	tile := uc.tiles.Get(int(e.pos.x), int(e.pos.y))
+	return tile, uc.tiles.tileData[tile]
+}
+
 func InferUpdateContext(sm *StateManager, delta float64) UpdatingContext {
 	return UpdatingContext{
 		state:    sm,
 		random:   sm.random,
-		time:     sm.world.physics.time,
 		physics:  &sm.world.physics,
 		world:    &sm.world,
 		entities: &sm.world.entities,

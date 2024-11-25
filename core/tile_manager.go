@@ -12,6 +12,7 @@ type TileManager struct {
 	xOffset      int
 	yOffset      int
 	tileSize     int
+	tileData     map[TileID]TileData
 	textureCache *ebiten.Image
 }
 
@@ -27,8 +28,18 @@ func NewTileManager(mapRect Matrix2D, tileSize int) TileManager {
 		xOffset:  xOffset,
 		yOffset:  yOffset,
 		tileSize: tileSize,
+		tileData: make(map[TileID]TileData),
 	}
 	return tm
+}
+
+func (tm *TileManager) RegisterTileData(id TileID, data TileData) {
+	tm.tileData[id] = data
+}
+
+func (tm *TileManager) GetData(x, y int) TileData {
+	tile := tm.Get(x, y)
+	return tm.tileData[tile]
 }
 
 func (tm *TileManager) Refresh(dc *DrawingContext) {
@@ -52,6 +63,23 @@ func (tm *TileManager) Set(tile TileID, x, y int) {
 
 func (tm *TileManager) Get(x, y int) TileID {
 	return tm.storage[tm.Index(x, y)]
+}
+
+func (tm *TileManager) GetRegion(topLeftX, topLeftY, width, height int) TileRegion {
+	result := []TileID{}
+	for y := topLeftY; y > topLeftY-height; y-- {
+		for x := topLeftX; x < topLeftX+width; x++ {
+			result = append(result, tm.Get(x, y))
+		}
+	}
+
+	return TileRegion{
+		topLeftX:    topLeftX,
+		topLeftY:    topLeftY,
+		bottomLeftX: topLeftX + width,
+		bottomLeftY: topLeftY - height,
+		tiles:       result,
+	}
 }
 
 func (tm *TileManager) Fill(tile TileID, rect Matrix2D) {

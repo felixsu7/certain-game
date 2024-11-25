@@ -2,6 +2,7 @@ package core
 
 type BehaviorFunc func(*Entity, *UpdatingContext)
 type SpriteFunc func(*Entity, *DrawingContext) *EntityDrawDescriber
+type BoundingBoxFunc func(*Entity, *UpdatingContext) Box
 
 // BehaviorFuncs
 
@@ -62,8 +63,8 @@ func DefaultPlayerSpriteFunc(e *Entity, dc *DrawingContext) *EntityDrawDescriber
 		direction = 3
 	}
 	return &EntityDrawDescriber{source: spritesheet.Sprite(walking, direction),
-		posX: e.posX,
-		posY: e.posY}
+		posX: e.pos.x,
+		posY: e.pos.y}
 
 }
 
@@ -95,7 +96,20 @@ func DefaultNPCSpriteFunc(e *Entity, dc *DrawingContext) *EntityDrawDescriber {
 	}
 	return &EntityDrawDescriber{
 		source: spritesheet.Sprite(walking, direction),
-		posX:   e.posX,
-		posY:   e.posY,
+		posX:   e.pos.x,
+		posY:   e.pos.y,
+	}
+}
+
+// BoundingBoxFuncs
+
+func HumanBoundingBoxFunc(e *Entity, uc *UpdatingContext) Box {
+	return Box{
+		Point{
+			e.pos.x, e.pos.y,
+		},
+		Point{
+			e.pos.x + 1, e.pos.y - 1,
+		},
 	}
 }

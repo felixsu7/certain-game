@@ -1,7 +1,5 @@
 package core
 
-import "log"
-
 const Epsilon = 1e-8
 
 type Point Vector2D
@@ -12,7 +10,6 @@ type Box struct {
 }
 
 func (a Box) Intersect(b Box) bool {
-	log.Printf("%v, %v", a, b)
 	if a.bottomRight.x < b.topLeft.x || a.topLeft.x > b.bottomRight.x {
 		return false
 	}

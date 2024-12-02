@@ -17,16 +17,22 @@ func (gm *GenerationManager) RandomTile(x, y int) TileID {
 }
 
 func (gm *GenerationManager) GenerateTiles(tm *TileManager) {
-	tm.RegisterTileData(TileIDSetMain+5, TileData{
+	tm.tileData[TileIDSetMain+5] = TileData{
 		solid: true,
-	})
-	tm.RegisterTileData(TileIDSetMain+4, TileData{
+	}
+	tm.tileData[TileIDSetMain+4] = TileData{
 		friction: 0.5,
-	})
+	}
 
-	for i := range tm.storage {
-		tileX, tileY := tm.To2DIndex(i)
-		tm.Set(gm.RandomTile(tileX, tileY), tileX, tileY)
+	for y := 5; y > -5; y-- {
+		for x := -5; x < 5; x++ {
+			chunk := NewChunk(x, y)
+			for i := range chunk.tiles {
+				chunk.Set(i%16, i/16, gm.RandomTile((i%16)+(x*16), (i/16)-(y*16)))
+			}
+
+			tm.ChunkSet(x, y, &chunk)
+		}
 	}
 }
 
@@ -62,8 +68,8 @@ func (em *EntityManager) helperMakePlayer(kind EntityKind, speed float64) Entity
 	return Entity{
 		pos: Vector2D{
 
-			x: float64(em.counter),
-			y: float64(em.counter),
+			x: 0, //float64(em.counter),
+			y: 0, //float64(em.counter),
 		},
 		kind:  kind,
 		state: EntityState{},

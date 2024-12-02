@@ -1,6 +1,10 @@
 package core
 
-import "github.com/hajimehoshi/ebiten/v2"
+import (
+	"math"
+
+	"github.com/hajimehoshi/ebiten/v2"
+)
 
 // DrawingContext Contains fields that are useful in a drawing context
 type DrawingContext struct {
@@ -30,7 +34,7 @@ type UpdatingContext struct {
 }
 
 func (uc *UpdatingContext) EntityCurrentTile(e *Entity) (TileID, TileData) {
-	tile := uc.tiles.Get(int(e.pos.x), int(e.pos.y))
+	tile := uc.tiles.Get(int(math.Round(e.pos.x)), int(math.Round(e.pos.y)))
 	return tile, uc.tiles.tileData[tile]
 }
 

@@ -29,7 +29,7 @@ func (pm *PhysicsManager) UpdateEntity(e *Entity, uc *UpdatingContext) {
 
 	intPosX, intPosY := int(math.Floor(e.pos.x+deltaX)), int(math.Floor(e.pos.y+deltaY))
 
-	tileRegion := uc.tiles.GetRegion(intPosX-1, intPosY+1, 3, 3)
+	tileRegion := uc.tiles.Select(NewTileSelection(intPosX-1, intPosY+1, 3, 3))
 
 	solidTiles := make([]bool, 9)
 

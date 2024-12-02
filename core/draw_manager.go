@@ -49,6 +49,15 @@ func (dm *DrawManager) Draw(image *ebiten.Image, x, y float64) {
 	dm.renderDest.DrawImage(image, op)
 }
 
+func (dm *DrawManager) DrawUncentered(image *ebiten.Image, x, y float64) {
+	op := &ebiten.DrawImageOptions{}
+	op.GeoM.Scale(dm.cameraZoom, dm.cameraZoom)                            // size
+	op.GeoM.Translate(-dm.cameraX*dm.cameraZoom, dm.cameraY*dm.cameraZoom) // camera
+	op.GeoM.Translate(x*dm.cameraZoom, -y*dm.cameraZoom)                   // position
+
+	dm.renderDest.DrawImage(image, op)
+}
+
 func (dm DrawManager) VisibleRegion() Matrix2D {
 	m := Matrix2D{
 		x0: -(dm.windowWidth/dm.cameraZoom/2 - dm.cameraX),

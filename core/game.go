@@ -3,6 +3,7 @@ package core
 import (
 	"fmt"
 	"io/fs"
+	"math"
 	"time"
 
 	"github.com/hajimehoshi/ebiten/v2"
@@ -99,9 +100,6 @@ func (g *Game) Update() error {
 		fmt.Println(g.state.world.tiles.Get(int(player.pos.x), int(player.pos.y)))
 		fmt.Println("Player coordinates")
 		fmt.Println(player.pos.x, player.pos.y)
-
-		fmt.Println(-float64(g.state.world.tiles.xOffset*g.state.world.tiles.tileSize), -float64(g.state.world.tiles.yOffset*g.state.world.tiles.tileSize))
-		fmt.Println(g.state.world.tiles.textureCache.Bounds().Dx(), g.state.world.tiles.textureCache.Bounds().Dy())
 	}
 
 	if g.input.JustControlled(ControlButtonE) {
@@ -186,12 +184,17 @@ func (g *Game) Draw(screen *ebiten.Image) {
 		state:   &g.state,
 	}
 	g.state.world.Draw(&dc)
+	x, y := int(g.state.PlayerEntity().pos.x), int(g.state.PlayerEntity().pos.y)
+	l, c := ConvertToLocal(x, y)
 
 	// TODO use DebugManager
 	ebitenutil.DebugPrintAt(screen, fmt.Sprintf("FPS: %.01f", ebiten.ActualFPS()), 0, 0)
 	ebitenutil.DebugPrintAt(screen, fmt.Sprintf("TPS: %.01f", ebiten.ActualTPS()), 0, 16)
-	ebitenutil.DebugPrintAt(screen, fmt.Sprintf("Entities Count: %d", g.state.world.entities.Count()), 0, 32)
-	ebitenutil.DebugPrintAt(screen, fmt.Sprintf("Coordinates: %.01f, %.01f", g.state.PlayerEntity().pos.x, g.state.PlayerEntity().pos.y), 0, 48)
+	ebitenutil.DebugPrintAt(screen, fmt.Sprintf("Player Coordinates: %.01f, %.01f", g.state.PlayerEntity().pos.x, g.state.PlayerEntity().pos.y), 0, 32)
+	ebitenutil.DebugPrintAt(screen, fmt.Sprintf("Chunk Coordinates: %d, %d", c.x, c.y), 0, 48)
+	ebitenutil.DebugPrintAt(screen, fmt.Sprintf("Chunk Local Coordinates: %d, %d", l%16, l/16), 0, 64)
+	ebitenutil.DebugPrintAt(screen, fmt.Sprintf("Standing on Tile: %X", g.state.world.tiles.Get(int(math.Round(g.state.PlayerEntity().pos.x)), int(math.Round(g.state.PlayerEntity().pos.y)))), 0, 80)
+
 }
 
 func (g *Game) Layout(outsideWidth, outsideHeight int) (screenWidth, screenHeight int) {

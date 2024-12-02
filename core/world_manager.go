@@ -1,9 +1,6 @@
 package core
 
 type WorldManager struct {
-	// TODO replace fixed size values with chunking
-	worldWidth  int
-	worldHeight int
 	// TODO pass this into the managers
 	coordScale  float64
 	tiles       TileManager
@@ -14,12 +11,10 @@ type WorldManager struct {
 }
 
 func NewWorldManager(mapRect Matrix2D, tileSize int) WorldManager {
-	tm := NewTileManager(mapRect, tileSize)
+	tm := NewTileManager()
 	em := NewEntityManager()
 	em.coordScale = float64(tileSize)
 	wm := WorldManager{
-		worldWidth:  tm.width,
-		worldHeight: tm.height,
 		tiles:       tm,
 		entities:    em,
 		gen:         NewGenerationManager(DefaultPRNG.IntRanged(0, MaxPositiveInteger)),
@@ -47,9 +42,9 @@ func (wm *WorldManager) Update(uc *UpdatingContext) {
 
 func (wm *WorldManager) Draw(dc *DrawingContext) {
 	if wm.forceRedraw {
-		wm.tiles.Refresh(dc)
+		wm.tiles.Draw(dc)
 		wm.forceRedraw = false
 	}
-	wm.tiles.Draw(dc)
+	//wm.tiles.Draw(dc)
 	wm.entities.Draw(dc)
 }

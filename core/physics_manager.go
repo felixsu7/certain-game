@@ -6,8 +6,7 @@ const (
 	DefaultFriction = 10.0
 )
 
-type PhysicsManager struct {
-}
+type PhysicsManager struct{}
 
 func NewPhysicsManager() PhysicsManager {
 	return PhysicsManager{}
@@ -19,9 +18,8 @@ func (g *Game) EntityCurrentTile(e *Entity) (TileID, TileData) {
 }
 
 func (pm *PhysicsManager) UpdateEntity(e *Entity, g *Game) {
-
 	_, tileData := g.EntityCurrentTile(e)
-	entityAABB := g.World.Entities.AABB(e, g)
+	entityAABB := g.World.Entities.BoundingBox(e, g)
 
 	if tileData.Friction == 0.0 {
 		tileData.Friction = DefaultFriction

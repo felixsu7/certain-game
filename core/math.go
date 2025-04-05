@@ -12,7 +12,6 @@ func MaxInt(a, b int) int {
 		return a
 	}
 	return b
-
 }
 
 func MaxFloat(a, b float64) float64 {
@@ -20,7 +19,6 @@ func MaxFloat(a, b float64) float64 {
 		return a
 	}
 	return b
-
 }
 
 func ClampInt(v, l, h int) int {

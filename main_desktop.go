@@ -33,5 +33,4 @@ func main() {
 		pprof.StopCPUProfile()
 		log.Fatal(err)
 	}
-
 }

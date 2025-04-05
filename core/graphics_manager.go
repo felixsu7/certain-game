@@ -35,68 +35,66 @@ func (dm *DrawManager) DrawTo(dest *ebiten.Image) {
 }
 */
 
-func (dm *GraphicsManager) Draw(screen *ebiten.Image, image *ebiten.Image, x, y float64) {
+func (gm *GraphicsManager) Draw(screen, image *ebiten.Image, x, y float64) {
 	op := &ebiten.DrawImageOptions{}
-	op.GeoM.Scale(dm.CameraZoom, dm.CameraZoom)                            // size
-	op.GeoM.Translate(dm.WindowWidth/2, dm.WindowHeight/2)                 // center
-	op.GeoM.Translate(-dm.CameraX*dm.CameraZoom, dm.CameraY*dm.CameraZoom) // camera
-	op.GeoM.Translate(x*dm.CameraZoom, -y*dm.CameraZoom)                   // position
+	op.GeoM.Scale(gm.CameraZoom, gm.CameraZoom)                            // size
+	op.GeoM.Translate(gm.WindowWidth/2, gm.WindowHeight/2)                 // center
+	op.GeoM.Translate(-gm.CameraX*gm.CameraZoom, gm.CameraY*gm.CameraZoom) // camera
+	op.GeoM.Translate(x*gm.CameraZoom, -y*gm.CameraZoom)                   // position
 
 	screen.DrawImage(image, op)
 }
 
-func (dm *GraphicsManager) DrawUncentered(screen *ebiten.Image, image *ebiten.Image, x, y float64) {
+func (gm *GraphicsManager) DrawUncentered(screen, image *ebiten.Image, x, y float64) {
 	op := &ebiten.DrawImageOptions{}
-	op.GeoM.Scale(dm.CameraZoom, dm.CameraZoom)                            // size
-	op.GeoM.Translate(-dm.CameraX*dm.CameraZoom, dm.CameraY*dm.CameraZoom) // camera
-	op.GeoM.Translate(x*dm.CameraZoom, -y*dm.CameraZoom)                   // position
+	op.GeoM.Scale(gm.CameraZoom, gm.CameraZoom)                            // size
+	op.GeoM.Translate(-gm.CameraX*gm.CameraZoom, gm.CameraY*gm.CameraZoom) // camera
+	op.GeoM.Translate(x*gm.CameraZoom, -y*gm.CameraZoom)                   // position
 
 	screen.DrawImage(image, op)
 }
 
-func (dm GraphicsManager) VisibleRegion() Matrix2D {
+func (gm GraphicsManager) VisibleRegion() Matrix2D {
 	m := Matrix2D{
-		X0: -(dm.WindowWidth/dm.CameraZoom/2 - dm.CameraX),
-		X1: (dm.WindowWidth/dm.CameraZoom/2 + dm.CameraX),
-		Y0: -(dm.WindowHeight/dm.CameraZoom/2 - dm.CameraY),
-		Y1: (dm.WindowHeight/dm.CameraZoom/2 + dm.CameraY),
+		X0: -(gm.WindowWidth/gm.CameraZoom/2 - gm.CameraX),
+		X1: (gm.WindowWidth/gm.CameraZoom/2 + gm.CameraX),
+		Y0: -(gm.WindowHeight/gm.CameraZoom/2 - gm.CameraY),
+		Y1: (gm.WindowHeight/gm.CameraZoom/2 + gm.CameraY),
 	}
 
 	return m
-
 }
 
-func (dm *GraphicsManager) PositionCamera(x, y float64) {
+func (gm *GraphicsManager) PositionCamera(x, y float64) {
 	// TODO this is probably kinda ehhhhhhhhhhh (the right side of the expression is for players to be actually centered)
-	dm.CameraX = x*TileSize + (TileSize / 2)
-	dm.CameraY = y*TileSize - (TileSize / 2)
+	gm.CameraX = x*TileSize + (TileSize / 2)
+	gm.CameraY = y*TileSize - (TileSize / 2)
 }
 
-func (dm *GraphicsManager) Zoom(factor float64) {
-	dm.CameraZoom = ClampFloat(factor, MinCameraZoom, MaxCameraZoom)
-	dm.WindowWidth *= (1 / dm.CameraZoom)
-	dm.WindowHeight *= (1 / dm.CameraZoom)
-
+func (gm *GraphicsManager) Zoom(factor float64) {
+	gm.CameraZoom = ClampFloat(factor, MinCameraZoom, MaxCameraZoom)
+	gm.WindowWidth *= (1 / gm.CameraZoom)
+	gm.WindowHeight *= (1 / gm.CameraZoom)
 }
 
-func (dm *GraphicsManager) ZoomIn() {
-	if MinCameraZoom > dm.CameraZoom {
+func (gm *GraphicsManager) ZoomIn() {
+	if MinCameraZoom > gm.CameraZoom {
 		return
 	}
-	if dm.CameraZoom > 1.0 {
-		dm.CameraZoom = float64(int(dm.CameraZoom)) - 1.0
+	if gm.CameraZoom > 1.0 {
+		gm.CameraZoom = float64(int(gm.CameraZoom)) - 1.0
 		return
 	}
-	dm.CameraZoom /= 2
+	gm.CameraZoom /= 2
 }
 
-func (dm *GraphicsManager) ZoomOut() {
-	if MaxCameraZoom < dm.CameraZoom {
+func (gm *GraphicsManager) ZoomOut() {
+	if MaxCameraZoom < gm.CameraZoom {
 		return
 	}
-	if dm.CameraZoom > 0.5 && 1.0 > dm.CameraZoom {
-		dm.CameraZoom = 1.0
+	if gm.CameraZoom > 0.5 && 1.0 > gm.CameraZoom {
+		gm.CameraZoom = 1.0
 		return
 	}
-	dm.CameraZoom += 1.0
+	gm.CameraZoom += 1.0
 }

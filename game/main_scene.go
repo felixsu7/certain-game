@@ -6,7 +6,6 @@ import (
 
 	"github.com/felixsu7/a-certain-roguelike-game/core"
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/ebitenutil"
 )
 
 const (
@@ -14,16 +13,9 @@ const (
 	TestTilesSpritesheetName = "tile_set0"
 )
 
-var (
-	// MapRect = NewMatrix2D(-10, 10, -10, 10)
-
-	CameraLock = true
-
-	LastDiscardedTiles = 0
-	playerID           = core.EntityID(1)
-)
-
 type MainScene struct {
+	cameraLock bool
+	playerID   core.EntityID
 }
 
 func (ms *MainScene) Init(g *core.Game) error {
@@ -46,7 +38,7 @@ func (ms *MainScene) Init(g *core.Game) error {
 		for x := -5; x < 5; x++ {
 			chunk := core.NewChunk(x, y)
 			for i := range chunk.Tiles {
-				chunk.Set(i%16, i/16, g.World.Gen.RandomTile((i%16)+(x*16), (i/16)-(y*16), &g.Random))
+				chunk.SetLocalTile(i%16, i/16, core.RandomTile((i%16)+(x*16), (i/16)-(y*16), &g.Random))
 			}
 
 			g.World.Tiles.ChunkSet(x, y, &chunk)
@@ -55,21 +47,27 @@ func (ms *MainScene) Init(g *core.Game) error {
 
 	player1 := HelperMakePlayer(EntityKindPlayerRed, 1)
 	g.World.Entities.Add(&player1)
-	/*
-		player2 := em.helperMakePlayer(EntityKindPlayerPink, 2)
-		em.Add(&player2)
 
-		player3 := em.helperMakePlayer(EntityKindPlayerBlue, 3)
-		em.Add(&player3)
+	player2 := HelperMakePlayer(EntityKindPlayerPink, 2)
+	g.World.Entities.Add(&player2)
 
-		player4 := em.helperMakePlayer(EntityKindPlayerCyan, 4)
-		em.Add(&player4)
-	*/
+	player3 := HelperMakePlayer(EntityKindPlayerBlue, 3)
+	g.World.Entities.Add(&player3)
+
+	player4 := HelperMakePlayer(EntityKindPlayerCyan, 4)
+	g.World.Entities.Add(&player4)
+
 	g.World.Entities.SetEntityKindFuncs(EntityKindPlayer, DefaultPlayerBehaviorFunc, DefaultPlayerSpriteFunc, HumanBoundingBoxFunc)
 	g.World.Entities.SetEntityKindFuncs(EntityKindNPC, BasicNPCBehavior, DefaultNPCSpriteFunc, HumanBoundingBoxFunc)
 
 	g.Graphics.PositionCamera(0, 0)
 	g.Input.SetupDefaultKeymappings()
+
+	ms.cameraLock = true
+	ms.playerID = core.EntityID(1)
+
+	g.Debug.AddDefaultGizmos()
+	g.Debug.ToggleGizmo("basicExposedVariablesHUD", true)
 
 	return nil
 }
@@ -83,7 +81,7 @@ func (ms *MainScene) Unload(g *core.Game) error {
 }
 
 func (ms *MainScene) Update(g *core.Game, dt float64) error {
-	player := g.World.Entities.Get(core.EntityID(playerID))
+	player := g.World.Entities.Storage[core.EntityID(ms.playerID)]
 
 	if g.Input.JustControlled(core.ControlButtonB) {
 		player.Speed -= 1
@@ -92,15 +90,16 @@ func (ms *MainScene) Update(g *core.Game, dt float64) error {
 		player.Speed += 1
 	}
 
-	playerID = core.EntityID(core.ClampInt(int(playerID), 1, 4))
+	ms.playerID = core.EntityID(core.ClampInt(int(ms.playerID), 1, 4))
 
 	if g.Input.JustControlled(core.ControlButtonZ) {
-		if CameraLock {
-			CameraLock = false
+		if ms.cameraLock {
+			ms.cameraLock = false
 		} else {
-			CameraLock = true
+			ms.cameraLock = true
 		}
 
+		g.Debug.ToggleExposure("FPS", ms.cameraLock)
 	}
 
 	if g.Input.JustControlled(core.ControlDebug) {
@@ -114,8 +113,6 @@ func (ms *MainScene) Update(g *core.Game, dt float64) error {
 		fmt.Println(g.Graphics.CameraX, g.Graphics.CameraY)
 		fmt.Println("Camera Zoom")
 		fmt.Println(g.Graphics.CameraZoom)
-		fmt.Println("Last Discarded Tiles")
-		fmt.Println(LastDiscardedTiles)
 		fmt.Println("Standing on")
 		fmt.Println(g.World.Tiles.Get(int(player.Pos.X), int(player.Pos.Y)))
 		fmt.Println("Player coordinates")
@@ -175,7 +172,7 @@ func (ms *MainScene) Update(g *core.Game, dt float64) error {
 	}
 
 	if player.Pos.X != g.Graphics.CameraX || player.Pos.Y != g.Graphics.CameraY {
-		if CameraLock {
+		if ms.cameraLock {
 			g.Graphics.PositionCamera(player.Pos.X, player.Pos.Y)
 		}
 	}
@@ -190,16 +187,14 @@ func (ms *MainScene) Update(g *core.Game, dt float64) error {
 func (ms *MainScene) Draw(g *core.Game, screen *ebiten.Image) {
 	g.World.Draw(g)
 
-	player := g.World.Entities.Get(playerID)
+	player := g.World.Entities.Storage[ms.playerID]
 	x, y := int(player.Pos.X), int(player.Pos.Y)
 	l, c := core.ConvertToLocal(x, y)
 
-	// TODO use DebugManager
-	ebitenutil.DebugPrintAt(screen, fmt.Sprintf("FPS: %.01f", ebiten.ActualFPS()), 0, 0)
-	ebitenutil.DebugPrintAt(screen, fmt.Sprintf("TPS: %.01f", ebiten.ActualTPS()), 0, 16)
-	ebitenutil.DebugPrintAt(screen, fmt.Sprintf("Player Coordinates: %.01f, %.01f", player.Pos.X, player.Pos.Y), 0, 32)
-	ebitenutil.DebugPrintAt(screen, fmt.Sprintf("Chunk Coordinates: %d, %d", c.X, c.Y), 0, 48)
-	ebitenutil.DebugPrintAt(screen, fmt.Sprintf("Chunk Local Coordinates: %d, %d", l%16, l/16), 0, 64)
-	ebitenutil.DebugPrintAt(screen, fmt.Sprintf("Standing on Tile: %X", g.World.Tiles.Get(int(math.Round(player.Pos.X)), int(math.Round(player.Pos.Y)))), 0, 80)
-
+	g.Debug.Expose("FPS", fmt.Sprintf("%.01f", ebiten.ActualFPS()))
+	g.Debug.Expose("TPS", fmt.Sprintf("%.01f", ebiten.ActualTPS()))
+	g.Debug.Expose("Player Coordinates", fmt.Sprintf("%.01f, %.01f", player.Pos.X, player.Pos.Y))
+	g.Debug.Expose("Chunk Coordinates", fmt.Sprintf("%d, %d", c.X, c.Y))
+	g.Debug.Expose("Chunk Local Coordinates", fmt.Sprintf("%d, %d", l%16, l/16))
+	g.Debug.Expose("Standing on Tile", g.World.Tiles.Get(int(math.Round(player.Pos.X)), int(math.Round(player.Pos.Y))))
 }

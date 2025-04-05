@@ -15,11 +15,14 @@ const (
 	DefaultPRNGSeed = 83558
 )
 
-var (
-	DefaultPRNG = NewRandomManager(uint64(time.Now().UnixMilli()))
-)
+var DefaultPRNG = NewRandomManager(uint64(time.Now().UnixMilli()))
 
 var matrixA = [2]uint64{0, 0xB5026F5AA96619E9}
+
+func RandomTile(x, y int, rm *RandomManager) TileID {
+	v := TileID(((rm.Noise2D(float64(x)*0.005, float64(y)*0.005) + 2) / 2) * 5)
+	return TileIDSetMain + (v << TileIDTileShift)
+}
 
 type RandomManager struct {
 	state   []uint64

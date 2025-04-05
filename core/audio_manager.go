@@ -1,7 +1,6 @@
 package core
 
-type AudioManager struct {
-}
+type AudioManager struct{}
 
 func NewAudioManager() AudioManager {
 	return AudioManager{}

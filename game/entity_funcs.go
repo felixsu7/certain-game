@@ -52,7 +52,7 @@ func DefaultPlayerSpriteFunc(e *core.Entity, dc *core.Game) *core.EntityDrawDesc
 	// TODO FIXME do better
 	walking := int(e.State.Walking)
 	kind := (int(e.Kind&core.EntityKindMinorMask) >> core.EntityKindMinorShift) - 1
-	spritesheet := dc.Sprite.Get(core.SpritesheetHuman)
+	spritesheet := dc.Sprite.Spritesheet(core.SpritesheetHuman)
 	if walking != 0 {
 		if walking%30 > 15 {
 			walking = -1
@@ -74,17 +74,18 @@ func DefaultPlayerSpriteFunc(e *core.Entity, dc *core.Game) *core.EntityDrawDesc
 	case core.GeneralDirectionUp:
 		direction = 3
 	}
-	return &core.EntityDrawDescriber{Source: spritesheet.Sprite(walking, direction),
-		PosX: e.Pos.X,
-		PosY: e.Pos.Y}
-
+	return &core.EntityDrawDescriber{
+		Source: spritesheet.Sprite(walking, direction),
+		PosX:   e.Pos.X,
+		PosY:   e.Pos.Y,
+	}
 }
 
 func DefaultNPCSpriteFunc(e *core.Entity, dc *core.Game) *core.EntityDrawDescriber {
 	// TODO FIXME do better
 	walking := int(e.State.Walking)
 	kind := (int(e.Kind&core.EntityKindMinorMask) >> core.EntityKindMinorShift) - 1
-	spritesheet := dc.Sprite.Get(core.SpritesheetHuman)
+	spritesheet := dc.Sprite.Spritesheet(core.SpritesheetHuman)
 	if walking != 0 {
 		if walking%30 > 15 {
 			walking = -1
@@ -139,9 +140,8 @@ func HelperMakeNPCEntity(kind core.EntityKind, pos core.Vector2D) core.Entity {
 func HelperMakePlayer(kind core.EntityKind, speed float64) core.Entity {
 	return core.Entity{
 		Pos: core.Vector2D{
-
-			X: 0, //float64(em.counter),
-			Y: 0, //float64(em.counter),
+			X: 0, // float64(em.counter),
+			Y: 0, // float64(em.counter),
 		},
 		Kind:  kind,
 		State: core.EntityState{},

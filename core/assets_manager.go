@@ -4,7 +4,6 @@ import (
 	"image"
 	_ "image/png"
 	"io/fs"
-	"log"
 
 	"github.com/hajimehoshi/ebiten/v2"
 )
@@ -24,14 +23,14 @@ func NewAssetManager(fs fs.FS) AssetManager {
 func (am *AssetManager) Image(name string) *ebiten.Image {
 	rawFile, err := am.fs.Open("assets/images/" + name + ".png")
 	if err != nil {
-		log.Println(err)
+		Logger.Warn("AssetManager", "%v", err)
 
 		return nil
 	}
 
 	rawImage, _, err := image.Decode(rawFile)
 	if err != nil {
-		log.Println(err)
+		Logger.Warn("AssetManager", "%v", err)
 
 		return nil
 	}

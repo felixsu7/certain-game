@@ -2,7 +2,6 @@ package core
 
 import (
 	"image"
-	"log"
 
 	"github.com/hajimehoshi/ebiten/v2"
 )
@@ -43,14 +42,14 @@ func NewSpriteManager() SpriteManager {
 	}
 }
 
-func (sm *SpriteManager) Set(id SpritesheetID, s *Spritesheet) {
+func (sm *SpriteManager) SetSpritesheet(id SpritesheetID, s *Spritesheet) {
 	sm.spritesheets[id] = s
 }
 
-func (sm *SpriteManager) Get(id SpritesheetID) *Spritesheet {
+func (sm *SpriteManager) Spritesheet(id SpritesheetID) *Spritesheet {
 	spritesheet, ok := sm.spritesheets[id]
 	if !ok {
-		log.Fatalf("spritesheet %X does not exist!", id)
+		Logger.Fatal("SpriteManager", "spritesheet %X does not exist!", id)
 	}
 	return spritesheet
 }
@@ -58,15 +57,15 @@ func (sm *SpriteManager) Get(id SpritesheetID) *Spritesheet {
 func (sm *SpriteManager) LoadSimpleSpritesheet(am *AssetManager, name string, id SpritesheetID, spriteSize int) *Spritesheet {
 	source := am.Image(name)
 	if source == nil {
-		log.Fatalf("image %s does not exist!", name)
+		Logger.Fatal("SpriteManager", "image %s does not exist!", name)
 	}
 	spritesheet := &Spritesheet{
 		source:       source,
 		spriteWidth:  spriteSize,
 		spriteHeight: spriteSize,
 	}
-	sm.Set(id, spritesheet)
-	return sm.Get(id)
+	sm.SetSpritesheet(id, spritesheet)
+	return sm.Spritesheet(id)
 }
 
 func (sm *SpriteManager) RegisterTile(kind TileID, sID SpritesheetID, x, y int) {
@@ -76,7 +75,7 @@ func (sm *SpriteManager) RegisterTile(kind TileID, sID SpritesheetID, x, y int) 
 func (sm *SpriteManager) Tile(kind TileID) *ebiten.Image {
 	sprite, ok := sm.tileSprites[kind]
 	if !ok {
-		log.Printf("tile kind %X doesn't have a sprite!", kind)
+		Logger.Fatal("SpriteManager", "tile kind %X doesn't have a sprite!", kind)
 	}
 	return sprite
 }

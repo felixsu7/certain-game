@@ -1,11 +1,9 @@
 package core
 
-import (
-	"log"
+const (
+	ChunkWidth = 16
+	ChunkSize  = ChunkWidth * ChunkWidth
 )
-
-const ChunkWidth = 16
-const ChunkSize = ChunkWidth * ChunkWidth
 
 type IntPosition struct {
 	X int
@@ -33,7 +31,7 @@ type Position struct {
 
 func ConvertToLocalChunk(x, y int) ChunkRelativePosition {
 	if x < 0 || y < 0 || x > 15 || y > 15 {
-		log.Fatalf("(over/under)flowing local positions! (%d, %d)", x, y)
+		Logger.Fatal("ConvertToLocalChunk", "(over/under)flowing local positions! (%d, %d)", x, y)
 	}
 	return ChunkRelativePosition(x + (y * ChunkWidth))
 }

@@ -2,14 +2,15 @@ package core
 
 import (
 	"io/fs"
-	"log"
 	"time"
 
 	"github.com/hajimehoshi/ebiten/v2"
 )
 
-const TileSize = 16
-const LayoutHeight = 360
+const (
+	TileSize     = 16
+	LayoutHeight = 360
+)
 
 type Game struct {
 	screen *ebiten.Image
@@ -42,7 +43,7 @@ func NewGame(assetsFS fs.FS) Game {
 		World:    NewWorldManager(),
 		Random:   NewRandomManager(uint64(time.Now().UnixMilli())),
 		Sprite:   NewSpriteManager(),
-		scenes:   make(map[string]Scene, 1),
+		scenes:   make(map[string]Scene),
 	}
 
 	return g
@@ -50,7 +51,10 @@ func NewGame(assetsFS fs.FS) Game {
 
 func (g *Game) Init() error {
 	ebiten.SetTPS(20)
-	g.Switch("main")
+	g.SwitchScene("main")
+	Logger.FlushLogs()
+	Logger = &g.Debug
+	g.Debug.GloballyEnabled = true
 
 	return nil
 }
@@ -60,6 +64,10 @@ func (g *Game) Update() error {
 	g.Input.Update()
 	g.World.Update(g)
 	g.currentScene.Update(g, g.Delta)
+	g.Debug.Update(g, g.Delta)
+	if g.Time.framesPassed%20 == 0 {
+		g.Debug.FlushLogs()
+	}
 
 	return nil
 }
@@ -70,6 +78,7 @@ func (g *Game) Draw(screen *ebiten.Image) {
 	g.Graphics.WindowHeight = float64(screen.Bounds().Dy())
 
 	g.currentScene.Draw(g, screen)
+	g.Debug.Draw(g, screen)
 }
 
 func (g *Game) Layout(outsideWidth, outsideHeight int) (screenWidth, screenHeight int) {
@@ -85,15 +94,15 @@ type Scene interface {
 	Unload(*Game) error
 }
 
-func (g *Game) Add(scene Scene, name string) {
+func (g *Game) AddScene(scene Scene, name string) {
 	scene.Init(g)
 	g.scenes[name] = scene
 }
 
-func (g *Game) Switch(name string) {
+func (g *Game) SwitchScene(name string) {
 	newScene, exists := g.scenes[name]
 	if !exists {
-		log.Fatal("scene ", name, " not found")
+		Logger.Fatal("Game", "scene %s not found!", name)
 		return
 	}
 	if g.currentScene != nil {

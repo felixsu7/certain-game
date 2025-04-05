@@ -18,7 +18,7 @@ var ASSETS_FS embed.FS
 
 func main() {
 	g := core.NewGame(ASSETS_FS)
-	g.Add(&game.MainScene{}, "main")
+	g.AddScene(&game.MainScene{}, "main")
 	if err := g.Init(); err != nil {
 		log.Fatal(err)
 	}
@@ -26,5 +26,4 @@ func main() {
 	if err := ebiten.RunGame(&g); err != nil {
 		log.Fatal(err)
 	}
-
 }

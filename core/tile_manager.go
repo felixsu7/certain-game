@@ -1,7 +1,6 @@
 package core
 
 import (
-	"log"
 	"math"
 )
 
@@ -67,9 +66,8 @@ func (tm TileManager) Get(x, y int) TileID {
 	if chunk == nil {
 		// log.Printf("WARNING: TileManager attempted to Get() on {%d, %d}", x, y)
 		return TileZero
-
 	}
-	return chunk.IndexGet(l)
+	return chunk.Tiles[l]
 }
 
 func (tm TileManager) Set(x, y int, tile TileID) {
@@ -80,7 +78,7 @@ func (tm TileManager) Set(x, y int, tile TileID) {
 		// log.Printf("WARNING: TileManager attempted to Set() on {%d, %d}", x, y)
 		return
 	}
-	chunk.IndexSet(l, tile)
+	chunk.Tiles[l] = tile
 	tm.dirtyTexture[ChunkPosition{c.X, c.Y}] = true
 }
 
@@ -104,10 +102,9 @@ func (tm *TileManager) Paste(selection TileSelection) {
 	for y := selection.upperLeft.Y; y > selection.upperLeft.Y-selection.size.Y; y-- {
 		for x := selection.upperLeft.X; x < selection.upperLeft.X+selection.size.X; x++ {
 			lx, ly := x-selection.upperLeft.X, y-selection.upperLeft.Y
-			tm.Set(x, y, selection.Get(lx, ly))
+			tm.Set(x, y, selection.LocalTile(lx, ly))
 		}
 	}
-
 }
 
 func (tm *TileManager) Fill(selection TileSelection, tile TileID) {
@@ -118,13 +115,13 @@ func (tm *TileManager) Fill(selection TileSelection, tile TileID) {
 	tm.Paste(selection)
 }
 
-func (tm *TileManager) Update() {
+func (tm *TileManager) Update(g *Game) {
 	// TODO tiles dont need to be updated for now
 }
 
-func (tm *TileManager) Draw(dc *Game) {
+func (tm *TileManager) Draw(g *Game) {
 	renderedChunks = 0
-	x0, x1, y0, y1 := dc.Graphics.VisibleRegion().AsFloats()
+	x0, x1, y0, y1 := g.Graphics.VisibleRegion().AsFloats()
 
 	visibleX0 := int(math.Floor(x0 / float64(ChunkWidth*TileSize)))
 	visibleX1 := int((x1 / float64(ChunkWidth*TileSize)))
@@ -139,16 +136,13 @@ func (tm *TileManager) Draw(dc *Game) {
 				continue
 			}
 			if tm.dirtyTexture[ChunkPosition{x, y}] {
-				tm.chunkTextures.Render(chunk, dc)
+				tm.chunkTextures.Render(chunk, g)
 				tm.dirtyTexture[ChunkPosition{x, y}] = false
 				renderedChunks++
 			}
 			texture := tm.chunkTextures[chunk.Pos]
 
-			dc.Graphics.Draw(dc.screen, texture, float64(x*ChunkWidth*TileSize), float64(y*ChunkWidth*TileSize))
+			g.Graphics.Draw(g.screen, texture, float64(x*ChunkWidth*TileSize), float64(y*ChunkWidth*TileSize))
 		}
-	}
-	if renderedChunks > 0 {
-		log.Println(renderedChunks)
 	}
 }

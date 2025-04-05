@@ -16,20 +16,12 @@ func NewChunk(x, y int) Chunk {
 	}
 }
 
-func (c *Chunk) Get(x, y int) TileID {
+func (c *Chunk) LocalTile(x, y int) TileID {
 	return c.Tiles[ConvertToLocalChunk(x, y)]
 }
 
-func (c *Chunk) Set(x, y int, tile TileID) {
+func (c *Chunk) SetLocalTile(x, y int, tile TileID) {
 	c.Tiles[ConvertToLocalChunk(x, y)] = tile
-}
-
-func (c *Chunk) IndexGet(i ChunkRelativePosition) TileID {
-	return c.Tiles[i]
-}
-
-func (c *Chunk) IndexSet(i ChunkRelativePosition, tile TileID) {
-	c.Tiles[i] = tile
 }
 
 type ChunkContainer map[ChunkPosition]Chunk
@@ -53,17 +45,17 @@ func NewTileSelection(upperLeftX, upperLeftY, sizeX, sizeY int) TileSelection {
 	}
 }
 
-func (ts TileSelection) Get(x, y int) TileID {
+func (ts *TileSelection) LocalTile(x, y int) TileID {
 	return ts.tiles[x+y*ts.size.X]
 }
 
-func (ts TileSelection) Set(x, y int, tile TileID) {
+func (ts *TileSelection) SetLocalTile(x, y int, tile TileID) {
 	ts.tiles[x+y*ts.size.X] = tile
 }
 
 type ChunkTextureContainer map[ChunkPosition]*ebiten.Image
 
-func (ctc ChunkTextureContainer) Cleanup(pos ChunkPosition) {
+func (ctc ChunkTextureContainer) Deallocate(pos ChunkPosition) {
 	texture := ctc[pos]
 	texture.Deallocate()
 	delete(ctc, pos)
@@ -76,13 +68,13 @@ func (ctc ChunkTextureContainer) Ensure(chunk *Chunk) {
 	}
 }
 
-func (ctc ChunkTextureContainer) Render(chunk *Chunk, dc *Game) {
+func (ctc ChunkTextureContainer) Render(chunk *Chunk, g *Game) {
 	ctc.Ensure(chunk)
 	texture := ctc[chunk.Pos]
 
 	for i, tile := range &chunk.Tiles {
 		lx, ly := i%ChunkWidth, i/ChunkWidth
-		tileSprite := dc.Sprite.Tile(tile)
+		tileSprite := g.Sprite.Tile(tile)
 		op := &ebiten.DrawImageOptions{}
 		op.GeoM.Translate(float64(lx*TileSize), float64(ly*TileSize))
 		texture.DrawImage(tileSprite, op)

@@ -1,18 +1,18 @@
 root = "."
 testdata_dir = "testdata"
-tmp_dir = "tmp"
+tmp_dir = ".tmp"
 
 [build]
   args_bin = []
   bin = ""
-  cmd = "GOOS=js GOARCH=wasm go build -o ./tmp/dist/acrg.wasm ."
+  cmd = "GOOS=js GOARCH=wasm go build -o ./.tmp/dist/game.wasm ."
   delay = 1000
   exclude_dir = ["tmp", "vendor", "testdata"]
   exclude_file = []
   exclude_regex = ["_test.go"]
   exclude_unchanged = false
   follow_symlink = false
-  full_bin = "darkhttpd ./tmp/dist"
+  full_bin = "darkhttpd ./.tmp/dist"
   include_dir = []
   include_ext = ["go", "tpl", "tmpl", "html", "png"]
   include_file = []
@@ -21,7 +21,7 @@ tmp_dir = "tmp"
   poll = false
   poll_interval = 0
   post_cmd = []
-  pre_cmd = ["mkdir -p ./tmp/dist", "cp ./assets/index.html ./tmp/dist/", "cp ./assets/wasm_exec.js ./tmp/dist/"]
+  pre_cmd = ["mkdir -p ./.tmp/dist", "cp ./core/web/index.html ./.tmp/dist/", "cp ./core/web/wasm_exec.js ./.tmp/dist/"]
   rerun = false
   rerun_delay = 500
   send_interrupt = false

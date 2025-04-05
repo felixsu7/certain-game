@@ -2,49 +2,37 @@ package core
 
 type WorldManager struct {
 	// TODO pass this into the managers
-	coordScale  float64
-	tiles       TileManager
-	entities    EntityManager
-	gen         GenerationManager
-	physics     PhysicsManager
-	forceRedraw bool // TODO goofy ahh hack
+	Tiles    TileManager
+	Entities EntityManager
+	Gen      GenerationManager
+	Physics  PhysicsManager
 }
 
-func NewWorldManager(mapRect Matrix2D, tileSize int) WorldManager {
+func NewWorldManager() WorldManager {
 	tm := NewTileManager()
 	em := NewEntityManager()
-	em.coordScale = float64(tileSize)
 	wm := WorldManager{
-		tiles:       tm,
-		entities:    em,
-		gen:         NewGenerationManager(DefaultPRNG.IntRanged(0, MaxPositiveInteger)),
-		physics:     NewPhysicsManager(),
-		forceRedraw: true,
-		coordScale:  float64(tileSize),
+		Tiles:    tm,
+		Entities: em,
+		Gen:      NewGenerationManager(),
+		Physics:  NewPhysicsManager(),
 	}
 
 	return wm
 }
 
-func (wm *WorldManager) Init() {
-	wm.gen.GenerateTiles(&wm.tiles)
-	wm.gen.GenerateEntities(&wm.entities)
+func (wm *WorldManager) Init(rm *RandomManager) {
 }
 
 func (wm *WorldManager) Refresh() {
-	wm.forceRedraw = true
 }
 
-func (wm *WorldManager) Update(uc *UpdatingContext) {
-	wm.tiles.Update()
-	wm.entities.Update(uc)
+func (wm *WorldManager) Update(uc *Game) {
+	wm.Tiles.Update()
+	wm.Entities.Update(uc)
 }
 
-func (wm *WorldManager) Draw(dc *DrawingContext) {
-	if wm.forceRedraw {
-		wm.tiles.Draw(dc)
-		wm.forceRedraw = false
-	}
-	//wm.tiles.Draw(dc)
-	wm.entities.Draw(dc)
+func (wm *WorldManager) Draw(dc *Game) {
+	wm.Tiles.Draw(dc)
+	wm.Entities.Draw(dc)
 }

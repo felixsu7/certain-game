@@ -2,19 +2,47 @@ package core
 
 type EntityID uint64
 
+/*
+EntityKind First 48 bits are misc data (split into 3 fields of 2 bytes), middle 8 bits is the major kind, and last 8 bits is the minor kind, you apply the mask first then shift it.
+*/
+type EntityKind uint64
+
+const (
+	EntityKindMiscMaskFirst  EntityKind = 0xFFFF_0000_0000_00_00
+	EntityKindMiscMaskSecond EntityKind = 0x0000_FFFF_0000_00_00
+	EntityKindMiscMaskThird  EntityKind = 0x0000_0000_FFFF_00_00
+	EntityKindMinorMask      EntityKind = 0x0000_0000_0000_00_FF
+	EntityKindMajorMask      EntityKind = 0x0000_0000_0000_FF_00
+
+	EntityKindMiscShiftFirst  int = 48
+	EntityKindMiscShiftSecond int = 32
+	EntityKindMiscShiftThird  int = 16
+	EntityKindMinorShift      int = 0
+	EntityKindMajorShift      int = 8
+
+	EntityKindUnknown EntityKind = 0x0000_0000_0000_00_00
+)
+
 const (
 	EntityUnknown       EntityID = 0
 	EntityDefaultPlayer EntityID = 1
 )
 
 type Entity struct {
-	id       EntityID
-	kind     EntityKind
-	pos      Vector2D
-	velocity Vector2D
-	speed    float64
+	Id    EntityID
+	Kind  EntityKind
+	Pos   Vector2D
+	Vel   Vector2D
+	Speed float64
 	// TODO how do you make this flexible?
-	state EntityState
+	State EntityState
+}
+
+type EntityState struct {
+	Walking          float64
+	GeneralDirection GeneralDirection
+	StartMoving      float64
+	StopMoving       float64
 }
 
 /*
@@ -34,30 +62,30 @@ func (e *Entity) ShouldDraw(r *Matrix2D) bool {
 }
 
 func (e *Entity) Move(x, y float64) {
-	e.pos.x += x
-	e.pos.y += y
+	e.Pos.X += x
+	e.Pos.Y += y
 }
 
 func (e *Entity) Push(x, y float64) {
-	e.velocity.x += x
-	e.velocity.y += y
+	e.Vel.X += x
+	e.Vel.Y += y
 }
 
 func (e *Entity) Walk(direction GeneralDirection) {
-	if e.state.walking == 0 {
-		e.state.walking = 1
+	if e.State.Walking == 0 {
+		e.State.Walking = 1
 	}
 	switch direction {
 	// TODO FIXME dont use input mapping values
 	case GeneralDirectionLeft:
-		e.Push(-e.speed, 0)
+		e.Push(-e.Speed, 0)
 	case GeneralDirectionRight:
-		e.Push(e.speed, 0)
+		e.Push(e.Speed, 0)
 	case GeneralDirectionDown:
-		e.Push(0, -e.speed)
+		e.Push(0, -e.Speed)
 	case GeneralDirectionUp:
-		e.Push(0, e.speed)
+		e.Push(0, e.Speed)
 	}
 
-	e.state.generalDirection = direction
+	e.State.GeneralDirection = direction
 }

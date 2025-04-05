@@ -24,10 +24,13 @@ var matrixA = [2]uint64{0, 0xB5026F5AA96619E9}
 type RandomManager struct {
 	state   []uint64
 	counter int
+	perlin  Perlin
 }
 
 func NewRandomManager(seed uint64) RandomManager {
-	rm := RandomManager{}
+	rm := RandomManager{
+		perlin: *NewPerlin(2, 2, 8, int64(seed)),
+	}
 
 	if seed == 0 {
 		rm.Seed(DefaultPRNGSeed)
@@ -87,4 +90,8 @@ func (rm *RandomManager) Uint64() uint64 {
 
 func (rm *RandomManager) Float() float64 {
 	return float64(rm.Uint64()>>11) * (1.0 / 9007199254740991.0)
+}
+
+func (rm *RandomManager) Noise2D(x, y float64) float64 {
+	return rm.perlin.Noise2D(x, y)
 }

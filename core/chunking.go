@@ -5,31 +5,31 @@ import (
 )
 
 type Chunk struct {
-	tiles [256]TileID
-	pos   ChunkPosition
+	Tiles [256]TileID
+	Pos   ChunkPosition
 }
 
 func NewChunk(x, y int) Chunk {
 	return Chunk{
-		tiles: [ChunkWidth * ChunkWidth]TileID{},
-		pos:   ChunkPosition{x, y},
+		Tiles: [ChunkWidth * ChunkWidth]TileID{},
+		Pos:   ChunkPosition{x, y},
 	}
 }
 
 func (c *Chunk) Get(x, y int) TileID {
-	return c.tiles[ConvertToLocalChunk(x, y)]
+	return c.Tiles[ConvertToLocalChunk(x, y)]
 }
 
 func (c *Chunk) Set(x, y int, tile TileID) {
-	c.tiles[ConvertToLocalChunk(x, y)] = tile
+	c.Tiles[ConvertToLocalChunk(x, y)] = tile
 }
 
 func (c *Chunk) IndexGet(i ChunkRelativePosition) TileID {
-	return c.tiles[i]
+	return c.Tiles[i]
 }
 
 func (c *Chunk) IndexSet(i ChunkRelativePosition, tile TileID) {
-	c.tiles[i] = tile
+	c.Tiles[i] = tile
 }
 
 type ChunkContainer map[ChunkPosition]Chunk
@@ -54,11 +54,11 @@ func NewTileSelection(upperLeftX, upperLeftY, sizeX, sizeY int) TileSelection {
 }
 
 func (ts TileSelection) Get(x, y int) TileID {
-	return ts.tiles[x+y*ts.size.x]
+	return ts.tiles[x+y*ts.size.X]
 }
 
 func (ts TileSelection) Set(x, y int, tile TileID) {
-	ts.tiles[x+y*ts.size.x] = tile
+	ts.tiles[x+y*ts.size.X] = tile
 }
 
 type ChunkTextureContainer map[ChunkPosition]*ebiten.Image
@@ -70,19 +70,19 @@ func (ctc ChunkTextureContainer) Cleanup(pos ChunkPosition) {
 }
 
 func (ctc ChunkTextureContainer) Ensure(chunk *Chunk) {
-	_, ok := ctc[chunk.pos]
+	_, ok := ctc[chunk.Pos]
 	if !ok {
-		ctc[chunk.pos] = ebiten.NewImage(TileSize*ChunkWidth, TileSize*ChunkWidth)
+		ctc[chunk.Pos] = ebiten.NewImage(TileSize*ChunkWidth, TileSize*ChunkWidth)
 	}
 }
 
-func (ctc ChunkTextureContainer) Render(chunk *Chunk, dc *DrawingContext) {
+func (ctc ChunkTextureContainer) Render(chunk *Chunk, dc *Game) {
 	ctc.Ensure(chunk)
-	texture := ctc[chunk.pos]
+	texture := ctc[chunk.Pos]
 
-	for i, tile := range &chunk.tiles {
+	for i, tile := range &chunk.Tiles {
 		lx, ly := i%ChunkWidth, i/ChunkWidth
-		tileSprite := dc.sprites.Tile(tile)
+		tileSprite := dc.Sprite.Tile(tile)
 		op := &ebiten.DrawImageOptions{}
 		op.GeoM.Translate(float64(lx*TileSize), float64(ly*TileSize))
 		texture.DrawImage(tileSprite, op)

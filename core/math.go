@@ -1,5 +1,7 @@
 package core
 
+import "math"
+
 const (
 	MaxNegativeInteger = -2147483647
 	MaxPositiveInteger = 2147483647
@@ -70,4 +72,90 @@ func DecayToZero(v, d float64) float64 {
 		return ClampFloat(v+d, v, 0)
 	}
 	return 0.0
+}
+
+type Vector2D struct {
+	X float64
+	Y float64
+}
+
+func (va Vector2D) Clone() Vector2D {
+	return Vector2D{va.X, va.Y}
+}
+
+func (va Vector2D) Add(vb Vector2D) Vector2D {
+	return Vector2D{
+		va.X + vb.X,
+		va.Y + vb.Y,
+	}
+}
+
+func (va Vector2D) Sub(vb Vector2D) Vector2D {
+	return Vector2D{
+		va.X - vb.X,
+		va.Y - vb.Y,
+	}
+}
+
+func (va Vector2D) Mul(vb Vector2D) Vector2D {
+	return Vector2D{
+		va.X * vb.X,
+		va.Y * vb.Y,
+	}
+}
+
+func (va Vector2D) Scale(s float64) Vector2D {
+	return Vector2D{
+		va.X * s,
+		va.Y * s,
+	}
+}
+
+func (va Vector2D) Dot() float64 {
+	return va.X*va.X + va.Y*va.Y
+}
+
+func (va Vector2D) Length() float64 {
+	return math.Sqrt(va.X*va.X + va.Y*va.Y)
+}
+
+func (va Vector2D) Normalize() Vector2D {
+	length := math.Sqrt(va.X*va.X + va.Y*va.Y)
+	if length != 0 {
+		return Vector2D{va.X / length, va.Y / length}
+	}
+	return Vector2D{}
+}
+
+type Matrix2D struct {
+	X0 float64
+	X1 float64
+	Y0 float64
+	Y1 float64
+}
+
+func NewMatrix2D(x0, x1, y0, y1 float64) Matrix2D {
+	return Matrix2D{
+		X0: x0,
+		X1: x1,
+		Y0: y0,
+		Y1: y1,
+	}
+}
+
+func NewMatrix2DFromInts(x0, x1, y0, y1 int) Matrix2D {
+	return Matrix2D{
+		X0: float64(x0),
+		X1: float64(x1),
+		Y0: float64(y0),
+		Y1: float64(y1),
+	}
+}
+
+func (m Matrix2D) AsInts() (x0, x1, y0, y1 int) {
+	return int(m.X0), int(m.X1), int(m.Y0), int(m.Y1)
+}
+
+func (m Matrix2D) AsFloats() (x0, x1, y0, y1 float64) {
+	return m.X0, m.X1, m.Y0, m.Y1
 }

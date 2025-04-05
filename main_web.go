@@ -7,6 +7,7 @@ import (
 	"log"
 
 	"github.com/felixsu7/a-certain-roguelike-game/core"
+	"github.com/felixsu7/a-certain-roguelike-game/game"
 	"github.com/hajimehoshi/ebiten/v2"
 )
 
@@ -17,9 +18,11 @@ var ASSETS_FS embed.FS
 
 func main() {
 	g := core.NewGame(ASSETS_FS)
+	g.Add(&game.MainScene{}, "main")
+	if err := g.Init(); err != nil {
+		log.Fatal(err)
+	}
 
-	ebiten.SetWindowSize(640, 480)
-	ebiten.SetWindowTitle("Hello, World!")
 	if err := ebiten.RunGame(&g); err != nil {
 		log.Fatal(err)
 	}

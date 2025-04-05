@@ -13,51 +13,39 @@ func NewPhysicsManager() PhysicsManager {
 	return PhysicsManager{}
 }
 
-func (pm *PhysicsManager) UpdateEntity(e *Entity, uc *UpdatingContext) {
-	_, tileData := uc.EntityCurrentTile(e)
-	entityAABB := uc.entities.AABB(e, uc)
+func (g *Game) EntityCurrentTile(e *Entity) (TileID, TileData) {
+	tile := g.World.Tiles.Get(int(math.Round(e.Pos.X)), int(math.Round(e.Pos.Y)))
+	return tile, g.World.Tiles.TileData[tile]
+}
 
-	if tileData.friction == 0.0 {
-		tileData.friction = DefaultFriction
+func (pm *PhysicsManager) UpdateEntity(e *Entity, g *Game) {
+
+	_, tileData := g.EntityCurrentTile(e)
+	entityAABB := g.World.Entities.AABB(e, g)
+
+	if tileData.Friction == 0.0 {
+		tileData.Friction = DefaultFriction
 	}
 
-	deltaX := e.velocity.x * uc.delta
-	deltaY := e.velocity.y * uc.delta
+	deltaX := e.Vel.X * g.Delta
+	deltaY := e.Vel.Y * g.Delta
 
-	e.velocity.x = DecayToZero(e.velocity.x, tileData.friction*uc.delta)
-	e.velocity.y = DecayToZero(e.velocity.y, tileData.friction*uc.delta)
+	allowedX, allowedY := Collide(&g.World.Tiles, entityAABB,
+		deltaX,
+		deltaY,
+		func(ci []CollisionInfo, f1, f2 float64) {
+		},
+	)
 
-	intPosX, intPosY := int(math.Floor(e.pos.x+deltaX)), int(math.Floor(e.pos.y+deltaY))
+	e.Vel.X = DecayToZero(e.Vel.X, tileData.Friction*g.Delta)
+	e.Vel.Y = DecayToZero(e.Vel.Y, tileData.Friction*g.Delta)
 
-	tileRegion := uc.tiles.Select(NewTileSelection(intPosX-1, intPosY+1, 3, 3))
+	if !(allowedX == 0 && allowedY == 0) {
+		e.Pos.X += allowedX
+		e.Pos.Y += allowedY
 
-	solidTiles := make([]bool, 9)
+		e.Vel.X = ClampFloat(e.Vel.X, -e.Speed/tileData.Friction, e.Speed/tileData.Friction)
+		e.Vel.Y = ClampFloat(e.Vel.Y, -e.Speed/tileData.Friction, e.Speed/tileData.Friction)
 
-	for i := 0; i < 9; i++ {
-		solidTiles[i] = uc.tiles.tileData[tileRegion.tiles[i]].solid
-	}
-
-	offset := Vector2D{
-		math.Floor(e.pos.x + deltaX),
-		math.Floor(e.pos.y + deltaY),
-	}
-
-	tileAABBs := SolidTilesIntoAABBs(solidTiles, 3, offset)
-
-	collided := false
-	for _, tile := range tileAABBs {
-		collided = tile.Intersect(entityAABB)
-	}
-
-	if !(collided) {
-		e.pos.x += deltaX
-		e.pos.y += deltaY
-
-		e.velocity.x = ClampFloat(e.velocity.x, -e.speed/tileData.friction, e.speed/tileData.friction)
-		e.velocity.y = ClampFloat(e.velocity.y, -e.speed/tileData.friction, e.speed/tileData.friction)
-
-	} else {
-		e.velocity.x = 0
-		e.velocity.y = 0
 	}
 }

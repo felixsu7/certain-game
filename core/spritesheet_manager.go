@@ -1,20 +1,43 @@
 package core
 
 import (
+	"image"
 	"log"
 
 	"github.com/hajimehoshi/ebiten/v2"
 )
 
+// SpritesheetID First 4 bits is the major spritesheet kind (is it for entities, tiles, etc) and the last 12 is the spritesheet itself, you apply the mask first then shift it
+
+type SpritesheetID uint16
+
+const (
+	SpritesheetTiles SpritesheetID = 0x1_001
+	SpritesheetHuman SpritesheetID = 0x2_001
+)
+
+type Spritesheet struct {
+	spriteWidth  int
+	spriteHeight int
+	xOffset      int
+	yOffset      int
+	source       *ebiten.Image
+}
+
+func (s Spritesheet) Sprite(x, y int) *ebiten.Image {
+	xOffset := s.spriteWidth * x
+	yOffset := s.spriteHeight * y
+	x0, y0, x1, y1 := s.xOffset+xOffset, s.yOffset+yOffset, s.spriteWidth+s.xOffset+xOffset, s.spriteHeight+s.yOffset+yOffset
+	return s.source.SubImage(image.Rect(x0, y0, x1, y1)).(*ebiten.Image)
+}
+
 type SpriteManager struct {
-	assets       *AssetManager
 	spritesheets map[SpritesheetID]*Spritesheet
 	tileSprites  map[TileID]*ebiten.Image
 }
 
-func NewSpriteManager(am *AssetManager) SpriteManager {
+func NewSpriteManager() SpriteManager {
 	return SpriteManager{
-		assets:       am,
 		spritesheets: make(map[SpritesheetID]*Spritesheet),
 		tileSprites:  make(map[TileID]*ebiten.Image),
 	}
@@ -32,8 +55,8 @@ func (sm *SpriteManager) Get(id SpritesheetID) *Spritesheet {
 	return spritesheet
 }
 
-func (sm *SpriteManager) LoadSimpleSpritesheet(name string, id SpritesheetID, spriteSize int) *Spritesheet {
-	source := sm.assets.Image(name)
+func (sm *SpriteManager) LoadSimpleSpritesheet(am *AssetManager, name string, id SpritesheetID, spriteSize int) *Spritesheet {
+	source := am.Image(name)
 	if source == nil {
 		log.Fatalf("image %s does not exist!", name)
 	}
@@ -47,7 +70,6 @@ func (sm *SpriteManager) LoadSimpleSpritesheet(name string, id SpritesheetID, sp
 }
 
 func (sm *SpriteManager) RegisterTile(kind TileID, sID SpritesheetID, x, y int) {
-	// TODO FIXME remove SpriteXY
 	sm.tileSprites[kind] = sm.spritesheets[sID].Sprite(x, y)
 }
 

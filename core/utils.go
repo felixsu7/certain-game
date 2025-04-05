@@ -1,7 +1,8 @@
 package core
 
-func SolidTilesIntoAABBs(solidTiles []bool, width int, offset Vector2D) []Box {
-	result := []Box{}
+/*
+func SolidTilesIntoAABBs(solidTiles []bool, width int, offset Vector2D) []AABB {
+	result := []AABB{}
 
 	for i := range solidTiles {
 		if !solidTiles[i] {
@@ -11,14 +12,15 @@ func SolidTilesIntoAABBs(solidTiles []bool, width int, offset Vector2D) []Box {
 		x := float64(i%width) + offset.x
 		y := float64(i/width) + offset.y
 
-		result = append(result, Box{
+		result = append(result, AABB{
 			Point{
-				x, y,
+				x + 0.5, y - 0.5,
 			},
 			Point{
-				x + 1.0, y - 1.0,
+				0.5, 0.5,
 			},
 		})
 	}
 	return result
 }
+*/

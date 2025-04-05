@@ -4,10 +4,13 @@ import (
 	"log"
 )
 
+type BehaviorFunc func(*Entity, *Game)
+type SpriteFunc func(*Entity, *Game) *EntityDrawDescriber
+type BoundingBoxFunc func(*Entity, *Game) Box
+
 type EntityManager struct {
-	storage          map[EntityID]*Entity
+	Storage          map[EntityID]*Entity
 	counter          uint64
-	coordScale       float64
 	behaviorFuncs    map[EntityKind]BehaviorFunc
 	spriteFuncs      map[EntityKind]SpriteFunc
 	boundingBoxFuncs map[EntityKind]BoundingBoxFunc
@@ -15,7 +18,7 @@ type EntityManager struct {
 
 func NewEntityManager() EntityManager {
 	return EntityManager{
-		storage: make(map[EntityID]*Entity),
+		Storage: make(map[EntityID]*Entity),
 		//		coordScale:    1.0,
 		behaviorFuncs:    make(map[EntityKind]BehaviorFunc),
 		spriteFuncs:      make(map[EntityKind]SpriteFunc),
@@ -31,8 +34,8 @@ func (em *EntityManager) SetEntityKindFuncs(kind EntityKind, bf BehaviorFunc, sf
 	em.boundingBoxFuncs[kind] = bbf
 }
 
-func (em *EntityManager) AABB(e *Entity, uc *UpdatingContext) Box {
-	kind := (e.kind & EntityKindMajorMask) >> EntityKindMajorShift
+func (em *EntityManager) AABB(e *Entity, uc *Game) Box {
+	kind := (e.Kind & EntityKindMajorMask) >> EntityKindMajorShift
 	aabb, ok := em.boundingBoxFuncs[kind]
 	if !ok {
 		log.Printf("entity kind %X doesn't have an AABB func!", kind)
@@ -41,33 +44,33 @@ func (em *EntityManager) AABB(e *Entity, uc *UpdatingContext) Box {
 	return aabb(e, uc)
 }
 
-func (em *EntityManager) SpecialBehavior(e *Entity, uc *UpdatingContext) {
-	kind := (e.kind & EntityKindMajorMask) >> EntityKindMajorShift
+func (em *EntityManager) SpecialBehavior(e *Entity, uc *Game) {
+	kind := (e.Kind & EntityKindMajorMask) >> EntityKindMajorShift
 	if behavior, exists := em.behaviorFuncs[kind]; exists {
 		behavior(e, uc)
 	}
 }
 
 func (em *EntityManager) Add(e *Entity) EntityID {
-	if _, exists := em.storage[EntityID(em.counter)]; exists {
+	if _, exists := em.Storage[EntityID(em.counter)]; exists {
 		log.Fatal("this should not happen!")
 	}
-	e.id = EntityID(em.counter)
-	em.storage[EntityID(em.counter)] = e
+	e.Id = EntityID(em.counter)
+	em.Storage[EntityID(em.counter)] = e
 	em.counter++
 	return EntityID(em.counter - 1)
 }
 
 func (em *EntityManager) Set(e *Entity, id EntityID) {
-	if _, ok := em.storage[id]; ok {
+	if _, ok := em.Storage[id]; ok {
 		log.Fatalf("attempted to set id %X into an existing entity! (%#v)", id, e)
 	}
-	e.id = id
-	em.storage[id] = e
+	e.Id = id
+	em.Storage[id] = e
 }
 
 func (em *EntityManager) Get(id EntityID) *Entity {
-	e, ok := em.storage[id]
+	e, ok := em.Storage[id]
 	if !ok {
 		log.Fatalf("entity is nil! (%#v)", id)
 	}
@@ -75,44 +78,45 @@ func (em *EntityManager) Get(id EntityID) *Entity {
 }
 
 func (em *EntityManager) Remove(id EntityID) bool {
-	if _, ok := em.storage[id]; !ok {
+	if _, ok := em.Storage[id]; !ok {
 		log.Printf("attempted to remove an non-existing entity! (%X)", id)
 		return false
 	}
-	em.storage[id].id = EntityUnknown
-	delete(em.storage, id)
+	em.Storage[id].Id = EntityUnknown
+	delete(em.Storage, id)
 	return true
 }
 
 func (em EntityManager) Count() int {
-	return len(em.storage)
+	return len(em.Storage)
 }
 
-func (em *EntityManager) Update(uc *UpdatingContext) {
-	for _, e := range em.storage {
+func (em *EntityManager) Update(uc *Game) {
+	for _, e := range em.Storage {
 		// TODO FIXME default behavior flag check?
 		// TODO add the go keyword for environments that isnt single-threaded
-		uc.physics.UpdateEntity(e, uc)
+		uc.World.Physics.UpdateEntity(e, uc)
 		em.SpecialBehavior(e, uc)
 	}
 }
 
-func (em EntityManager) DrawEntity(e *Entity, dc *DrawingContext) {
-	kind := (e.kind & EntityKindMajorMask) >> EntityKindMajorShift
+func (em EntityManager) DrawEntity(e *Entity, dc *Game) {
+	kind := (e.Kind & EntityKindMajorMask) >> EntityKindMajorShift
 	sprite, ok := em.spriteFuncs[kind]
 	if !ok {
-		log.Fatalf("entity major kind (%X from %X)  doesn't have a sprite func!", kind, e.kind)
+		log.Fatalf("entity major kind (%X from %X)  doesn't have a sprite func!", kind, e.Kind)
 	}
 	describe := sprite(e, dc)
-	dc.draw.Draw(describe.source, describe.posX*em.coordScale, describe.posY*em.coordScale)
+	// TODO FIXME uhhhhhhh
+	dc.Graphics.Draw(dc.screen, describe.Source, describe.PosX*TileSize, describe.PosY*TileSize)
 }
 
-func (em *EntityManager) Draw(dc *DrawingContext) {
+func (em *EntityManager) Draw(dc *Game) {
 	// TODO: render entities into a texture like what tile manager does
 	// TODO: good enough for now
-	visibleRegion := dc.draw.VisibleRegion()
+	visibleRegion := dc.Graphics.VisibleRegion()
 
-	for _, entity := range em.storage {
+	for _, entity := range em.Storage {
 		if entity.ShouldDraw(&visibleRegion) {
 			em.DrawEntity(entity, dc)
 		}

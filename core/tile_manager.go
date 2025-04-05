@@ -1,8 +1,38 @@
 package core
 
+import (
+	"log"
+	"math"
+)
+
+var renderedChunks = 0
+
+// TileID First 16 bits is the misc data, middle 8 is the tileset, last 8 is the tile itself, you apply the mask first then shift it
+
+type TileID uint32
+
+const TileZero = 0x0000_00_00
+
+const (
+	TileIDTSetMask  TileID = 0x0000_FF_00
+	TileIDTileMask  TileID = 0x0000_00_FF
+	TileIDTMiscMask TileID = 0xFFFF_00_00
+
+	TileIDSetShift  int = 8
+	TileIDTileShift int = 0
+	TileIDMiscShift int = 16
+
+	TileIDSetMain TileID = 0x0000_01_00
+)
+
+type TileData struct {
+	Friction float64
+	Solid    bool
+}
+
 type TileManager struct {
 	container     ChunkContainer
-	tileData      map[TileID]TileData
+	TileData      map[TileID]TileData
 	chunkTextures ChunkTextureContainer
 	dirtyTexture  map[ChunkPosition]bool
 }
@@ -11,16 +41,18 @@ func NewTileManager() TileManager {
 	tm := TileManager{
 		container:     NewChunkContainer(),
 		chunkTextures: make(ChunkTextureContainer),
-		tileData:      make(map[TileID]TileData),
+		TileData:      make(map[TileID]TileData),
 		dirtyTexture:  make(map[ChunkPosition]bool),
 	}
 	return tm
 }
 
 func (tm TileManager) ChunkGet(x, y int) *Chunk {
-	chunk := tm.container[ChunkPosition{x, y}]
-
-	return &chunk
+	chunk, ok := tm.container[ChunkPosition{x, y}]
+	if ok {
+		return &chunk
+	}
+	return nil
 }
 
 func (tm TileManager) ChunkSet(x, y int, chunk *Chunk) {
@@ -31,21 +63,32 @@ func (tm TileManager) ChunkSet(x, y int, chunk *Chunk) {
 func (tm TileManager) Get(x, y int) TileID {
 	l, c := ConvertToLocal(x, y)
 
-	return tm.ChunkGet(c.x, c.y).IndexGet(l)
+	chunk := tm.ChunkGet(c.X, c.Y)
+	if chunk == nil {
+		// log.Printf("WARNING: TileManager attempted to Get() on {%d, %d}", x, y)
+		return TileZero
+
+	}
+	return chunk.IndexGet(l)
 }
 
 func (tm TileManager) Set(x, y int, tile TileID) {
 	l, c := ConvertToLocal(x, y)
 
-	tm.ChunkGet(c.x, c.y).IndexSet(l, tile)
-	tm.dirtyTexture[ChunkPosition{c.x, c.y}] = true
+	chunk := tm.ChunkGet(c.X, c.Y)
+	if chunk == nil {
+		// log.Printf("WARNING: TileManager attempted to Set() on {%d, %d}", x, y)
+		return
+	}
+	chunk.IndexSet(l, tile)
+	tm.dirtyTexture[ChunkPosition{c.X, c.Y}] = true
 }
 
 func (tm *TileManager) Select(selection TileSelection) TileSelection {
 	upperLeft, size := selection.upperLeft, selection.size
 	result := []TileID{}
-	for y := upperLeft.y; y > upperLeft.y-size.y; y-- {
-		for x := upperLeft.x; x < upperLeft.x+size.x; x++ {
+	for y := upperLeft.Y; y > upperLeft.Y-size.Y; y-- {
+		for x := upperLeft.X; x < upperLeft.X+size.X; x++ {
 			result = append(result, tm.Get(x, y))
 		}
 	}
@@ -58,9 +101,9 @@ func (tm *TileManager) Select(selection TileSelection) TileSelection {
 }
 
 func (tm *TileManager) Paste(selection TileSelection) {
-	for y := selection.upperLeft.y; y > selection.upperLeft.y-selection.size.y; y-- {
-		for x := selection.upperLeft.x; x < selection.upperLeft.x+selection.size.x; x++ {
-			lx, ly := x-selection.upperLeft.x, y-selection.upperLeft.y
+	for y := selection.upperLeft.Y; y > selection.upperLeft.Y-selection.size.Y; y-- {
+		for x := selection.upperLeft.X; x < selection.upperLeft.X+selection.size.X; x++ {
+			lx, ly := x-selection.upperLeft.X, y-selection.upperLeft.Y
 			tm.Set(x, y, selection.Get(lx, ly))
 		}
 	}
@@ -79,29 +122,33 @@ func (tm *TileManager) Update() {
 	// TODO tiles dont need to be updated for now
 }
 
-func (tm *TileManager) Draw(dc *DrawingContext) {
-	//x0, x1, y0, y1 := dc.draw.VisibleRegion().AsFloats()
+func (tm *TileManager) Draw(dc *Game) {
+	renderedChunks = 0
+	x0, x1, y0, y1 := dc.Graphics.VisibleRegion().AsFloats()
 
-	visibleX0 := -2 //int(math.Ceil(x0 / float64(ChunkWidth*TileSize)))
-	visibleY0 := 2  //int(math.Ceil(y0 / float64(ChunkWidth*TileSize)))
-	visibleX1 := 2  //int(math.Ceil(x1 / float64(ChunkWidth*TileSize)))
-	visibleY1 := -2 //int(math.Ceil(y1 / float64(ChunkWidth*TileSize)))
-	/*
-		topLeftChunk := tm.container.ChunkGet(visibleX0, visibleY0)
-		topLeftPixelX, topLeftPixelY := float64(topLeftChunk.pos.x*(ChunkWidthHeight*TileSize)), float64(topLeftChunk.pos.y*(ChunkWidthHeight*TileSize))
-	*/
-	//log.Println(visibleX0, visibleY0, visibleX1, visibleY1)
-	for y := visibleY0; y >= visibleY1; y-- {
-		for x := visibleX0; x <= visibleX1; x++ {
+	visibleX0 := int(math.Floor(x0 / float64(ChunkWidth*TileSize)))
+	visibleX1 := int((x1 / float64(ChunkWidth*TileSize)))
+
+	visibleY0 := int((y0 / float64(ChunkWidth*TileSize)))
+	visibleY1 := int(math.Ceil(y1 / float64(ChunkWidth*TileSize)))
+
+	for x := visibleX0; x <= visibleX1; x++ {
+		for y := visibleY0; y <= visibleY1; y++ {
 			chunk := tm.ChunkGet(x, y)
+			if chunk == nil {
+				continue
+			}
 			if tm.dirtyTexture[ChunkPosition{x, y}] {
 				tm.chunkTextures.Render(chunk, dc)
 				tm.dirtyTexture[ChunkPosition{x, y}] = false
+				renderedChunks++
 			}
-			texture := tm.chunkTextures[chunk.pos]
+			texture := tm.chunkTextures[chunk.Pos]
 
-			dc.draw.Draw(texture, float64(x*ChunkWidth*TileSize), float64(y*ChunkWidth*TileSize))
-
+			dc.Graphics.Draw(dc.screen, texture, float64(x*ChunkWidth*TileSize), float64(y*ChunkWidth*TileSize))
 		}
+	}
+	if renderedChunks > 0 {
+		log.Println(renderedChunks)
 	}
 }

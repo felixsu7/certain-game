@@ -5,12 +5,25 @@ const Epsilon = 1e-8
 type Point Vector2D
 
 type Box struct {
-	topLeft     Point
-	bottomRight Point
+	TopLeft     Point
+	BottomRight Point
+}
+
+/*
+func (b Box) AABB() AABB {
+	sizeX := AbsFloat(b.bottomRight.x - b.topLeft.x)
+	sizeY := AbsFloat(b.bottomRight.y - b.topLeft.y)
+
+	midpointX, midpointY := sizeX/2, sizeY/2
+	centerX, centerY := b.topLeft.x + midpointX, b.topLeft.y + midpointY
+	return AABB {
+		pos: Point{centerX, centerY},
+		half: Point{midpointX, midpointY},
+	}
 }
 
 func (a Box) Intersect(b Box) bool {
-	if a.bottomRight.x < b.topLeft.x || a.topLeft.x > b.bottomRight.x {
+/*	if a.bottomRight.x < b.topLeft.x || a.topLeft.x > b.bottomRight.x {
 		return false
 	}
 	if a.bottomRight.y < b.topLeft.y || a.topLeft.y > b.bottomRight.y {
@@ -18,10 +31,11 @@ func (a Box) Intersect(b Box) bool {
 	}
 
 	return true
-	//return a.topLeft.x <= b.bottomRight.x && a.bottomRight.x >= b.topLeft.x && a.topLeft.y <= b.bottomRight.y && a.bottomRight.y >= b.topLeft.y
+
+	return a.topLeft.x <= b.bottomRight.x && a.bottomRight.x >= b.topLeft.x && a.topLeft.y <= b.bottomRight.y && a.bottomRight.y >= b.topLeft.y
 }
 
-/*
+
 func (b AABB) IntersectPoint(p Point) HitInfo {
 	dx := p.x - b.pos.x
 	px := b.half.x - AbsFloat(dx)
@@ -184,8 +198,6 @@ func (b AABB) SweepInto(staticColliders []AABB, delta Vector2D) SweepInfo {
 
 	return nearest
 }
-
-type Point Vector2D
 
 type AABB struct {
 	pos  Point

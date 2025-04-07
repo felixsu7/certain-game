@@ -1,5 +1,6 @@
 package core
 
+/*
 import (
 	"math"
 )
@@ -14,7 +15,7 @@ type CollisionInfo struct {
 type CollisionCallback func([]CollisionInfo, float64, float64)
 
 // Collide checks for collisions when moving a rectangle and returns the allowed movement
-func Collide(tm *TileManager, rect Box, moveX, moveY float64, onCollide CollisionCallback) (float64, float64) {
+func Collide(tm *TileManager, rect Rect, moveX, moveY float64, onCollide CollisionCallback) (float64, float64) {
 	collisions := []CollisionInfo{}
 
 	if moveX == 0 && moveY == 0 {
@@ -100,7 +101,7 @@ func Collide(tm *TileManager, rect Box, moveX, moveY float64, onCollide Collisio
 }
 
 // collideX checks for collisions along the X axis and returns the allowed X movement
-func collideX(tm *TileManager, rect Box, moveX float64) (float64, CollisionInfo) {
+func collideX(tm *TileManager, rect Rect, moveX float64) (float64, CollisionInfo) {
 	checkLimit := max(1, int(math.Ceil(math.Abs(moveX))))
 	collisions := CollisionInfo{}
 
@@ -155,7 +156,7 @@ func collideX(tm *TileManager, rect Box, moveX float64) (float64, CollisionInfo)
 }
 
 // CollideY checks for collisions along the Y axis and returns the allowed Y movement
-func collideY(tm *TileManager, rect Box, moveY float64) (float64, CollisionInfo) {
+func collideY(tm *TileManager, rect Rect, moveY float64) (float64, CollisionInfo) {
 	checkLimit := max(1, int(math.Ceil(math.Abs(moveY))))
 	collisions := CollisionInfo{}
 
@@ -207,3 +208,4 @@ func collideY(tm *TileManager, rect Box, moveY float64) (float64, CollisionInfo)
 
 	return moveY, collisions
 }
+*/

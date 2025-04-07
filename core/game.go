@@ -9,7 +9,8 @@ import (
 
 const (
 	TileSize     = 16
-	LayoutHeight = 360
+	LayoutHeight = 400
+	DefaultTPS   = 20
 )
 
 type Game struct {
@@ -50,22 +51,42 @@ func NewGame(assetsFS fs.FS) Game {
 }
 
 func (g *Game) Init() error {
-	ebiten.SetTPS(20)
-	g.SwitchScene("main")
+	ebiten.SetTPS(DefaultTPS)
 	Logger.FlushLogs()
 	Logger = &g.Debug
-	g.Debug.GloballyEnabled = true
+	g.Debug.AddGizmo("solidTileAABBs", func(g *Game, i *ebiten.Image) {
+		if i == nil {
+			return
+		}
+
+		img := ebiten.NewImage(128, 128)
+		op := &ebiten.DrawImageOptions{}
+		op.GeoM.Scale(0.25, 0.25)
+		img.DrawImage(g.Sprite.Tile(261), op)
+
+		// vector.DrawFilledCircle(img, float32(x), float32(y), 5, color.White, true)
+
+		for _, aabb := range PublicSolidTiles {
+			g.Graphics.Draw(i, img, aabb.Center.X*16, aabb.Center.Y*16)
+		}
+		g.Debug.Expose("publicSolidTileAABBs", PublicSolidTiles)
+	})
+	g.Debug.ToggleGizmo("solidTileAABBs", true)
+
+	g.SwitchScene("main")
 
 	return nil
 }
 
 func (g *Game) Update() error {
 	g.Delta = g.Time.Update()
-	g.Input.Update()
+	g.Delta = 1.0 / DefaultTPS
+	g.Input.Update(g)
 	g.World.Update(g)
+
 	g.currentScene.Update(g, g.Delta)
 	g.Debug.Update(g, g.Delta)
-	if g.Time.framesPassed%20 == 0 {
+	if g.Time.framesPassed%DefaultTPS == 0 {
 		g.Debug.FlushLogs()
 	}
 
@@ -73,6 +94,7 @@ func (g *Game) Update() error {
 }
 
 func (g *Game) Draw(screen *ebiten.Image) {
+	g.Input.Capture()
 	g.screen = screen
 	g.Graphics.WindowWidth = float64(screen.Bounds().Dx())
 	g.Graphics.WindowHeight = float64(screen.Bounds().Dy())
@@ -84,6 +106,7 @@ func (g *Game) Draw(screen *ebiten.Image) {
 func (g *Game) Layout(outsideWidth, outsideHeight int) (screenWidth, screenHeight int) {
 	ratio := float64(outsideWidth) / float64(outsideHeight)
 	return int(LayoutHeight * ratio), LayoutHeight
+	// return outsideWidth, outsideHeight
 }
 
 type Scene interface {

@@ -34,8 +34,8 @@ func (ms *MainScene) Init(g *core.Game) error {
 		Friction: 0.0,
 	}
 
-	for y := 5; y > -5; y-- {
-		for x := -5; x < 5; x++ {
+	for y := 20; y > -20; y-- {
+		for x := -20; x < 20; x++ {
 			chunk := core.NewChunk(x, y)
 			for i := range chunk.Tiles {
 				chunk.SetLocalTile(i%16, i/16, core.RandomTile((i%16)+(x*16), (i/16)-(y*16), &g.Random))
@@ -47,16 +47,16 @@ func (ms *MainScene) Init(g *core.Game) error {
 
 	player1 := HelperMakePlayer(EntityKindPlayerRed, 1)
 	g.World.Entities.Add(&player1)
+	/*
+		player2 := HelperMakePlayer(EntityKindPlayerPink, 2)
+		g.World.Entities.Add(&player2)
 
-	player2 := HelperMakePlayer(EntityKindPlayerPink, 2)
-	g.World.Entities.Add(&player2)
+		player3 := HelperMakePlayer(EntityKindPlayerBlue, 3)
+		g.World.Entities.Add(&player3)
 
-	player3 := HelperMakePlayer(EntityKindPlayerBlue, 3)
-	g.World.Entities.Add(&player3)
-
-	player4 := HelperMakePlayer(EntityKindPlayerCyan, 4)
-	g.World.Entities.Add(&player4)
-
+		player4 := HelperMakePlayer(EntityKindPlayerCyan, 4)
+		g.World.Entities.Add(&player4)
+	*/
 	g.World.Entities.SetEntityKindFuncs(EntityKindPlayer, DefaultPlayerBehaviorFunc, DefaultPlayerSpriteFunc, HumanBoundingBoxFunc)
 	g.World.Entities.SetEntityKindFuncs(EntityKindNPC, BasicNPCBehavior, DefaultNPCSpriteFunc, HumanBoundingBoxFunc)
 
@@ -64,10 +64,34 @@ func (ms *MainScene) Init(g *core.Game) error {
 	g.Input.SetupDefaultKeymappings()
 
 	ms.cameraLock = true
-	ms.playerID = core.EntityID(1)
+	ms.playerID = core.EntityID(core.EntityDefaultPlayer)
 
 	g.Debug.AddDefaultGizmos()
+	g.Debug.AddGizmo("pointPlayerPos", func(g *core.Game, i *ebiten.Image) {
+		if i == nil {
+			return
+		}
+		player := g.World.Entities.Storage[ms.playerID]
+		x, y := player.Pos.X-g.Graphics.CameraX, player.Pos.Y-g.Graphics.CameraY
+		x += float64(i.Bounds().Dx()) / 2
+		y -= float64(i.Bounds().Dy()) / 2
+
+		img := ebiten.NewImage(128, 128)
+		op := &ebiten.DrawImageOptions{}
+		op.GeoM.Scale(0.25, 0.25)
+		img.DrawImage(g.Sprite.Tile(258), op)
+
+		// vector.DrawFilledCircle(img, float32(x), float32(y), 5, color.White, true)
+
+		g.Graphics.Draw(i, img, player.Pos.X*16, player.Pos.Y*16)
+	})
 	g.Debug.ToggleGizmo("basicExposedVariablesHUD", true)
+	g.Debug.ToggleGizmo("pointPlayerPos", true)
+
+	g.Debug.GloballyEnabled = true
+
+	ms.bindJustPressedKeys(g)
+	ms.bindPressingKeys(g)
 
 	return nil
 }
@@ -83,26 +107,105 @@ func (ms *MainScene) Unload(g *core.Game) error {
 func (ms *MainScene) Update(g *core.Game, dt float64) error {
 	player := g.World.Entities.Storage[core.EntityID(ms.playerID)]
 
-	if g.Input.JustControlled(core.ControlButtonB) {
+	if ms.cameraLock {
+		g.Graphics.PositionCamera(player.Pos.X, player.Pos.Y)
+	}
+
+	ms.exposeVariables(g)
+
+	return nil
+}
+
+func (ms *MainScene) Draw(g *core.Game, screen *ebiten.Image) {
+	g.World.Draw(g)
+}
+
+func (ms *MainScene) exposeVariables(g *core.Game) {
+	player := g.World.Entities.Storage[ms.playerID]
+	x, y := int(player.Pos.X), int(player.Pos.Y)
+	l, c := core.ConvertToLocal(x, y)
+
+	g.Debug.Expose("FPS", fmt.Sprintf("%.01f", ebiten.ActualFPS()))
+	g.Debug.Expose("TPS", fmt.Sprintf("%.01f", ebiten.ActualTPS()))
+	g.Debug.Expose("Player Coordinates", fmt.Sprintf("%.01f, %.01f", player.Pos.X, player.Pos.Y))
+	g.Debug.Expose("Chunk Coordinates", fmt.Sprintf("%d, %d", c.X, c.Y))
+	g.Debug.Expose("Chunk Local Coordinates", fmt.Sprintf("%d, %d", l%16, l/16))
+	g.Debug.Expose("Standing on Tile", g.World.Tiles.Get(int(math.Round(player.Pos.X)), int(math.Round(player.Pos.Y))))
+	g.Debug.Expose("Player Velocity", player.Vel)
+}
+
+func (ms *MainScene) bindPressingKeys(g *core.Game) {
+	g.Input.BindPressingKey(core.ControlButtonD, func(*core.Game) {
+		player := g.World.Entities.Storage[core.EntityID(ms.playerID)]
+
+		for _, entity := range g.World.Entities.Storage {
+			force := player.Pos.Sub(entity.Pos).Normalize()
+
+			entity.Push(force.X*5, force.Y*5)
+		}
+	})
+
+	g.Input.BindPressingKey(core.ControlButtonX, func(*core.Game) {
+		player := g.World.Entities.Storage[core.EntityID(ms.playerID)]
+
+		kind := EntityKindNPC + (core.EntityKind(core.DefaultPRNG.IntRanged(1, 4) << core.EntityKindMinorShift))
+		npc := HelperMakeNPCEntity(kind, core.Vector2D{X: player.Pos.X + float64(core.DefaultPRNG.IntRanged(-5, 5)), Y: player.Pos.Y + float64(core.DefaultPRNG.IntRanged(-5, 5))})
+		g.World.Entities.Add(&npc)
+	})
+
+	g.Input.BindPressingKey(core.ControlDirectionLeft, func(*core.Game) {
+		player := g.World.Entities.Storage[core.EntityID(ms.playerID)]
+
+		player.Walk(core.GeneralDirectionLeft)
+	})
+	g.Input.BindPressingKey(core.ControlDirectionRight, func(*core.Game) {
+		player := g.World.Entities.Storage[core.EntityID(ms.playerID)]
+
+		player.Walk(core.GeneralDirectionRight)
+	})
+	g.Input.BindPressingKey(core.ControlDirectionDown, func(*core.Game) {
+		player := g.World.Entities.Storage[core.EntityID(ms.playerID)]
+
+		player.Walk(core.GeneralDirectionDown)
+	})
+	g.Input.BindPressingKey(core.ControlDirectionUp, func(*core.Game) {
+		player := g.World.Entities.Storage[core.EntityID(ms.playerID)]
+
+		player.Walk(core.GeneralDirectionUp)
+	})
+	g.Input.BindPressingKey(core.ControlNothing, func(*core.Game) {
+		player := g.World.Entities.Storage[core.EntityID(ms.playerID)]
+
+		player.State.Walking = 0
+	})
+}
+
+func (ms *MainScene) bindJustPressedKeys(g *core.Game) {
+	g.Input.BindJustPressedKey(core.ControlButtonB, func(*core.Game) {
+		player := g.World.Entities.Storage[core.EntityID(ms.playerID)]
+
 		player.Speed -= 1
-	}
-	if g.Input.JustControlled(core.ControlButtonC) {
+	})
+	g.Input.BindJustPressedKey(core.ControlButtonC, func(*core.Game) {
+		player := g.World.Entities.Storage[core.EntityID(ms.playerID)]
+
 		player.Speed += 1
-	}
+	})
 
-	ms.playerID = core.EntityID(core.ClampInt(int(ms.playerID), 1, 4))
-
-	if g.Input.JustControlled(core.ControlButtonZ) {
+	g.Input.BindJustPressedKey(core.ControlButtonZ, func(*core.Game) {
 		if ms.cameraLock {
 			ms.cameraLock = false
 		} else {
 			ms.cameraLock = true
 		}
+	})
 
-		g.Debug.ToggleExposure("FPS", ms.cameraLock)
-	}
+	g.Input.BindJustPressedKey(core.ControlDebug, func(*core.Game) {
+		g.World.Tiles.Refresh(g)
 
-	if g.Input.JustControlled(core.ControlDebug) {
+		core.PublicSolidTiles = make(map[core.IntPosition]core.AABB)
+		player := g.World.Entities.Storage[core.EntityID(ms.playerID)]
+
 		// TODO move this into DebugManager
 		fmt.Println("START DUMP")
 		fmt.Println("Visible Region")
@@ -117,84 +220,30 @@ func (ms *MainScene) Update(g *core.Game, dt float64) error {
 		fmt.Println(g.World.Tiles.Get(int(player.Pos.X), int(player.Pos.Y)))
 		fmt.Println("Player coordinates")
 		fmt.Println(player.Pos.X, player.Pos.Y)
-	}
+	})
 
-	if g.Input.JustControlled(core.ControlButtonE) {
+	g.Input.BindJustPressedKey(core.ControlButtonE, func(*core.Game) {
 		g.Graphics.ZoomIn()
-	}
+	})
 
-	if g.Input.JustControlled(core.ControlButtonF) {
+	g.Input.BindJustPressedKey(core.ControlButtonF, func(*core.Game) {
 		g.Graphics.ZoomOut()
-	}
+	})
 
-	if g.Input.JustControlled(core.ControlButtonA) {
+	g.Input.BindJustPressedKey(core.ControlButtonA, func(*core.Game) {
 		for _, entity := range g.World.Entities.Storage {
 			forceX := (g.Random.Float() - 0.5) * 2
 			forceY := (g.Random.Float() - 0.5) * 2
 
 			entity.Push(forceX*20, forceY*20)
 		}
-	}
+	})
 
-	if g.Input.Controlling(core.ControlButtonD) {
-		for _, entity := range g.World.Entities.Storage {
-			force := player.Pos.Sub(entity.Pos).Normalize()
-
-			entity.Push(force.X*5, force.Y*5)
-		}
-	}
-
-	if g.Input.JustControlled(core.ControlButtonY) {
+	g.Input.BindJustPressedKey(core.ControlButtonY, func(*core.Game) {
 		if ebiten.IsFullscreen() {
 			ebiten.SetFullscreen(false)
 		} else {
 			ebiten.SetFullscreen(true)
 		}
-	}
-
-	if g.Input.Controlling(core.ControlButtonX) {
-		kind := EntityKindNPC + (core.EntityKind(core.DefaultPRNG.IntRanged(1, 4) << core.EntityKindMinorShift))
-		npc := HelperMakeNPCEntity(kind, core.Vector2D{X: player.Pos.X + float64(core.DefaultPRNG.IntRanged(-5, 5)), Y: player.Pos.Y + float64(core.DefaultPRNG.IntRanged(-5, 5))})
-		g.World.Entities.Add(&npc)
-	}
-
-	if g.Input.Controlling(core.ControlDirectionLeft) {
-		player.Walk(core.GeneralDirectionLeft)
-	}
-	if g.Input.Controlling(core.ControlDirectionRight) {
-		player.Walk(core.GeneralDirectionRight)
-	}
-	if g.Input.Controlling(core.ControlDirectionDown) {
-		player.Walk(core.GeneralDirectionDown)
-	}
-	if g.Input.Controlling(core.ControlDirectionUp) {
-		player.Walk(core.GeneralDirectionUp)
-	}
-
-	if player.Pos.X != g.Graphics.CameraX || player.Pos.Y != g.Graphics.CameraY {
-		if ms.cameraLock {
-			g.Graphics.PositionCamera(player.Pos.X, player.Pos.Y)
-		}
-	}
-
-	if g.Input.Controlling(core.ControlNothing) {
-		player.State.Walking = 0
-	}
-
-	return nil
-}
-
-func (ms *MainScene) Draw(g *core.Game, screen *ebiten.Image) {
-	g.World.Draw(g)
-
-	player := g.World.Entities.Storage[ms.playerID]
-	x, y := int(player.Pos.X), int(player.Pos.Y)
-	l, c := core.ConvertToLocal(x, y)
-
-	g.Debug.Expose("FPS", fmt.Sprintf("%.01f", ebiten.ActualFPS()))
-	g.Debug.Expose("TPS", fmt.Sprintf("%.01f", ebiten.ActualTPS()))
-	g.Debug.Expose("Player Coordinates", fmt.Sprintf("%.01f, %.01f", player.Pos.X, player.Pos.Y))
-	g.Debug.Expose("Chunk Coordinates", fmt.Sprintf("%d, %d", c.X, c.Y))
-	g.Debug.Expose("Chunk Local Coordinates", fmt.Sprintf("%d, %d", l%16, l/16))
-	g.Debug.Expose("Standing on Tile", g.World.Tiles.Get(int(math.Round(player.Pos.X)), int(math.Round(player.Pos.Y))))
+	})
 }

@@ -7,6 +7,8 @@ const (
 	MaxPositiveInteger = 2147483647
 )
 
+const TOLERANCE = 0.0001
+
 func MaxInt(a, b int) int {
 	if a > b {
 		return a
@@ -70,6 +72,16 @@ func DecayToZero(v, d float64) float64 {
 		return ClampFloat(v+d, v, 0)
 	}
 	return 0.0
+}
+
+func BiCeil(v float64) float64 {
+	if v > TOLERANCE {
+		return math.Ceil(v)
+	}
+	if v < -TOLERANCE {
+		return math.Floor(v)
+	}
+	return 0
 }
 
 type Vector2D struct {

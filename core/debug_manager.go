@@ -11,8 +11,9 @@ import (
 
 var Logger = &DebugManager{
 	GloballyEnabled: true,
-	logs:            make([]Log, 0, 1024),
+	logs:            make([]Log, 0, 1000),
 	SeverityFilter:  InfoSeverity,
+	enableLogging:   true,
 }
 
 var SeverityStrings = []string{"TRACE", "INFO", "WARN", "ERROR", "FATAL"}
@@ -37,8 +38,7 @@ type Gizmo func(*Game, *ebiten.Image)
 type Log struct {
 	Severity Severity
 	Time     Timestamp
-	Area     string
-	Message  string
+	Data     []any
 }
 
 type DebugManager struct {
@@ -50,8 +50,8 @@ type DebugManager struct {
 	disabledExposedVariables map[string]bool
 
 	logs           []Log
-	logsCounter    int
 	SeverityFilter Severity
+	enableLogging  bool
 }
 
 func NewDebugManager() DebugManager {
@@ -59,10 +59,11 @@ func NewDebugManager() DebugManager {
 		EnabledGizmos:            make(map[string]bool),
 		Gizmos:                   make(map[string]Gizmo),
 		GloballyEnabled:          false,
-		logs:                     make([]Log, 0, 1024),
+		logs:                     make([]Log, 0, 1000),
 		SeverityFilter:           InfoSeverity,
 		ExposedVariables:         make(map[string]string),
 		disabledExposedVariables: make(map[string]bool),
+		enableLogging:            true,
 	}
 }
 
@@ -97,10 +98,14 @@ func (dm *DebugManager) ToggleGizmo(name string, state bool) {
 }
 
 func (dm *DebugManager) Expose(name string, data ...any) {
-	dm.ExposedVariables[name] = fmt.Sprint(data)
+	dm.ExposedVariables[name] = fmt.Sprint(data...)
 }
 
-func (dm *DebugManager) ClearExposedData() {
+func (dm *DebugManager) ExposeFormatted(name string, format string, data ...any) {
+	dm.ExposedVariables[name] = fmt.Sprintf(format, data...)
+}
+
+func (dm *DebugManager) ClearExposedVariables() {
 	dm.ExposedVariables = make(map[string]string)
 }
 
@@ -130,53 +135,68 @@ func (dm *DebugManager) Draw(g *Game, screen *ebiten.Image) {
 	}
 }
 
+func InterpretLogData(data ...any) (area string, message string) {
+	if len(data) == 0 {
+		return "Unspecified", "Unspecified"
+	}
+	if len(data) == 1 {
+		return "Unspecified", fmt.Sprint(data[0])
+	}
+	if len(data) == 2 {
+		return fmt.Sprint(data[0]), fmt.Sprint(data[1])
+	}
+	return fmt.Sprint(data[0]), fmt.Sprintf(fmt.Sprint(data[1]), data[2:]...)
+}
+
 func (dm *DebugManager) FlushLogs() {
 	if dm.GloballyEnabled {
 		for _, log := range dm.logs {
-			message := fmt.Sprintf(LogFormatString, SeverityStrings[log.Severity], time.UnixMilli(int64(log.Time)).Format(ISO8601), log.Area, log.Message)
-			println(message)
+			area, message := InterpretLogData(log.Data...)
+			line := fmt.Sprintf(LogFormatString, SeverityStrings[log.Severity], time.UnixMilli(int64(log.Time)).Format(ISO8601), area, message)
+			println(line)
 		}
 	}
-	dm.logs = make([]Log, 0, 1024)
-	dm.logsCounter = 0
+	dm.logs = make([]Log, 0, 1000)
 }
 
-func (dm *DebugManager) Trace(area, message string, data ...any) {
-	if dm.SeverityFilter > TraceSeverity {
+func (dm *DebugManager) Log(severity Severity, data ...any) {
+	if !dm.enableLogging {
 		return
 	}
-	dm.logsCounter++
-	dm.logs = append(dm.logs, Log{TraceSeverity, PresentTimestamp(), area, fmt.Sprintf(message, data)})
+	if dm.SeverityFilter > severity {
+		return
+	}
+
+	log := Log{
+		Severity: severity,
+		Time:     PresentTimestamp(),
+		Data:     data,
+	}
+
+	dm.logs = append(dm.logs, log)
+
+	if len(dm.logs) > 1000 {
+		dm.FlushLogs()
+		dm.Warn("Forced Log FLush.")
+	}
 }
 
-func (dm *DebugManager) Info(area, message string, data ...any) {
-	if dm.SeverityFilter > InfoSeverity {
-		return
-	}
-	dm.logsCounter++
-	dm.logs = append(dm.logs, Log{InfoSeverity, PresentTimestamp(), area, fmt.Sprintf(message, data)})
+func (dm *DebugManager) Trace(data ...any) {
+	dm.Log(TraceSeverity, data...)
 }
 
-func (dm *DebugManager) Warn(area, message string, data ...any) {
-	if dm.SeverityFilter > WarnSeverity {
-		return
-	}
-	dm.logsCounter++
-	dm.logs = append(dm.logs, Log{WarnSeverity, PresentTimestamp(), area, fmt.Sprintf(message, data)})
+func (dm *DebugManager) Info(data ...any) {
+	dm.Log(InfoSeverity, data...)
 }
 
-func (dm *DebugManager) Error(area, message string, data ...any) {
-	if dm.SeverityFilter > ErrorSeverity {
-		return
-	}
-	dm.logsCounter++
-	dm.logs = append(dm.logs, Log{ErrorSeverity, PresentTimestamp(), area, fmt.Sprintf(message, data)})
+func (dm *DebugManager) Warn(data ...any) {
+	dm.Log(WarnSeverity, data...)
 }
 
-func (dm *DebugManager) Fatal(area, message string, data ...any) {
-	if dm.SeverityFilter > FatalSeverity {
-		return
-	}
-	dm.logsCounter++
-	dm.logs = append(dm.logs, Log{FatalSeverity, PresentTimestamp(), area, fmt.Sprintf(message, data)})
+func (dm *DebugManager) Error(data ...any) {
+	dm.Log(ErrorSeverity, data...)
+}
+
+func (dm *DebugManager) Fatal(data ...any) {
+	dm.Log(FatalSeverity, data...)
 }

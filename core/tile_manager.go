@@ -115,6 +115,12 @@ func (tm *TileManager) Fill(selection TileSelection, tile TileID) {
 	tm.Paste(selection)
 }
 
+func (tm *TileManager) Refresh(g *Game) {
+	for pos := range tm.chunkTextures {
+		tm.chunkTextures.Render(tm.ChunkGet(pos.X, pos.Y), g)
+	}
+}
+
 func (tm *TileManager) Update(g *Game) {
 	// TODO tiles dont need to be updated for now
 }

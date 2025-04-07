@@ -9,7 +9,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/mobile"
 )
 
-//go:embed assets
+//go:embed game/assets
 var ASSETS_FS embed.FS
 
 func init() {

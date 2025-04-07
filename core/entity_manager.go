@@ -7,7 +7,7 @@ import (
 type (
 	BehaviorFunc    func(*Entity, *Game)
 	SpriteFunc      func(*Entity, *Game) *EntityDrawDescriber
-	BoundingBoxFunc func(*Entity, *Game) Box
+	BoundingBoxFunc func(*Entity, *Game) AABB
 )
 
 type EntityManager struct {
@@ -35,12 +35,12 @@ func (em *EntityManager) SetEntityKindFuncs(kind EntityKind, bf BehaviorFunc, sf
 	em.boundingBoxFuncs[kind] = bbf
 }
 
-func (em *EntityManager) BoundingBox(e *Entity, uc *Game) Box {
+func (em *EntityManager) BoundingBox(e *Entity, uc *Game) AABB {
 	kind := (e.Kind & EntityKindMajorMask) >> EntityKindMajorShift
 	aabb, ok := em.boundingBoxFuncs[kind]
 	if !ok {
 		Logger.Info("EntityManager", "entity kind %X doesn't have an AABB func!", kind)
-		return Box{}
+		return AABB{}
 	}
 	return aabb(e, uc)
 }

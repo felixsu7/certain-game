@@ -27,19 +27,26 @@ const (
 )
 
 type InputManager struct {
-	keyBuffer   map[int]int
-	keymappings map[ebiten.Key]int
+	keyBuffer              map[int]int
+	Keymappings            map[ebiten.Key]int
+	PressingKeyBindings    map[int][]func(*Game)
+	JustPressedKeyBindings map[int][]func(*Game)
+	pressedKeys            []ebiten.Key
 }
 
 func NewInputManager() InputManager {
 	return InputManager{
-		keyBuffer:   make(map[int]int),
-		keymappings: make(map[ebiten.Key]int),
+		keyBuffer:              make(map[int]int),
+		Keymappings:            make(map[ebiten.Key]int),
+		PressingKeyBindings:    make(map[int][]func(*Game)),
+		JustPressedKeyBindings: make(map[int][]func(*Game)),
+
+		pressedKeys: make([]ebiten.Key, 0),
 	}
 }
 
 func (im *InputManager) SetKeymap(key ebiten.Key, control int) {
-	im.keymappings[key] = control
+	im.Keymappings[key] = control
 }
 
 func (im *InputManager) SetupDefaultKeymappings() {
@@ -60,20 +67,76 @@ func (im *InputManager) SetupDefaultKeymappings() {
 	im.SetKeymap(ebiten.KeyL, ControlButtonF)
 }
 
-func (im *InputManager) Update() {
-	pressedKeys := make([]ebiten.Key, 0)
-	pressedKeys = inpututil.AppendPressedKeys(pressedKeys)
+// FIXME hacky fix to capture pressed keys that wasnt detected in InputManager.Update
+// Still doesn't work that well though.
+func (im *InputManager) Capture() {
+	im.pressedKeys = inpututil.AppendPressedKeys(im.pressedKeys)
+}
+
+func (im *InputManager) Update(g *Game) {
 	newKeyBuffer := make(map[int]int)
-	for _, key := range pressedKeys {
-		control, exists := im.keymappings[key]
+	for _, key := range im.pressedKeys {
+		control, exists := im.Keymappings[key]
 		if exists {
 			newKeyBuffer[control] = im.keyBuffer[control] + 1
 		}
 	}
 	im.keyBuffer = newKeyBuffer
+	im.pressedKeys = make([]ebiten.Key, 0)
+
+	// TODO: Perhaps there is a better to handle this.
+	for control, amount := range newKeyBuffer {
+		// If it was pressed for more than one frame, it is not just pressed anymore.
+		if amount != 1 {
+			continue
+		}
+		for _, binding := range im.JustPressedKeyBindings[control] {
+			binding(g)
+		}
+	}
+	for control := range newKeyBuffer {
+		for _, binding := range im.PressingKeyBindings[control] {
+			binding(g)
+		}
+	}
+
+	if len(im.keyBuffer) == 0 {
+		for _, binding := range im.PressingKeyBindings[ControlNothing] {
+			binding(g)
+		}
+	}
+
+	if len(im.keyBuffer) != 0 {
+		for _, binding := range im.PressingKeyBindings[ControlAnything] {
+			binding(g)
+		}
+	}
 }
 
-func (im InputManager) Controlling(control int) bool {
+func (im *InputManager) BindPressingKey(control int, binding func(*Game)) {
+	if im.PressingKeyBindings[control] == nil {
+		im.PressingKeyBindings[control] = []func(*Game){}
+	}
+	im.PressingKeyBindings[control] = append(im.PressingKeyBindings[control], binding)
+}
+
+func (im *InputManager) BindJustPressedKey(control int, binding func(*Game)) {
+	if im.JustPressedKeyBindings[control] == nil {
+		im.JustPressedKeyBindings[control] = []func(*Game){}
+	}
+
+	im.JustPressedKeyBindings[control] = append(im.JustPressedKeyBindings[control], binding)
+}
+
+func (im *InputManager) ClearPressingKeyBindings() {
+	im.PressingKeyBindings = make(map[int][]func(*Game))
+}
+
+func (im *InputManager) ClearJustPressedKeyBindings() {
+	im.JustPressedKeyBindings = make(map[int][]func(*Game))
+}
+
+func (im *InputManager) Controlling(control int) bool {
 	switch control {
 	case ControlNothing:
 		return len(im.keyBuffer) == 0

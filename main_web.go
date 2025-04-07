@@ -13,16 +13,16 @@ import (
 
 // For now, this is fine, but consider alternative ways
 //
-//go:embed assets
+//go:embed game/assets
 var ASSETS_FS embed.FS
 
 func main() {
 	g := core.NewGame(ASSETS_FS)
 	g.AddScene(&game.MainScene{}, "main")
+
 	if err := g.Init(); err != nil {
 		log.Fatal(err)
 	}
-
 	if err := ebiten.RunGame(&g); err != nil {
 		log.Fatal(err)
 	}

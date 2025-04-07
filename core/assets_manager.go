@@ -21,7 +21,7 @@ func NewAssetManager(fs fs.FS) AssetManager {
 }
 
 func (am *AssetManager) Image(name string) *ebiten.Image {
-	rawFile, err := am.fs.Open("assets/images/" + name + ".png")
+	rawFile, err := am.fs.Open("game/assets/images/" + name + ".png")
 	if err != nil {
 		Logger.Warn("AssetManager", "%v", err)
 

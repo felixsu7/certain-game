@@ -75,8 +75,21 @@ func (ctc ChunkTextureContainer) Render(chunk *Chunk, g *Game) {
 	for i, tile := range &chunk.Tiles {
 		lx, ly := i%ChunkWidth, i/ChunkWidth
 		tileSprite := g.Sprite.Tile(tile)
+		/*ip := IntPosition{
+			X: chunk.Pos.X*16+lx,
+
+			Y: chunk.Pos.Y*16-ly,
+		}*/
 		op := &ebiten.DrawImageOptions{}
 		op.GeoM.Translate(float64(lx*TileSize), float64(ly*TileSize))
 		texture.DrawImage(tileSprite, op)
+		/*
+			if box, ok :=PublicSolidTiles[ip]; ok{
+				x := box.Center.X - box.Radius.X - float64(chunk.Pos.X*16)
+				y := box.Center.Y + box.Radius.Y - float64(chunk.Pos.Y*16)
+				w, h := box.Radius.X*2*16, box.Radius.Y*2*16
+				vector.DrawFilledRect(texture, float32(x), float32(y), float32(w), float32(h), color.White, true)
+			}*/
+
 	}
 }

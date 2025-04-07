@@ -5,7 +5,7 @@ import (
 )
 
 const (
-	MinCameraZoom = 0.25
+	MinCameraZoom = 0.125
 	MaxCameraZoom = 4.0
 )
 

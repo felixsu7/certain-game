@@ -1,18 +1,20 @@
 package core
 
+// Credits: https://github.com/noonat/intersect
+// Some fixes are applied
+
 import "math"
 
 const EPSILON = 1e-7
 
 type (
-	Point Vector2D
-	Rect  struct {
-		TopLeft     Point
-		BottomRight Point
+	Rect struct {
+		TopLeft     Vector2D
+		BottomRight Vector2D
 	}
 	AABB struct {
-		Center Point
-		Radius Point
+		Center Vector2D
+		Radius Vector2D
 	}
 )
 
@@ -21,7 +23,7 @@ type Collider AABB
 type HitInfo struct {
 	HasHit   bool
 	Collider Collider
-	Pos      Point
+	Pos      Vector2D
 	Delta    Vector2D
 	Normal   Vector2D
 	Time     float64
@@ -29,11 +31,11 @@ type HitInfo struct {
 
 type SweepInfo struct {
 	Hit  HitInfo
-	Pos  Point
+	Pos  Vector2D
 	Time float64
 }
 
-func (b AABB) IntersectPoint(p Point) HitInfo {
+func (b AABB) IntersectVector2D(p Vector2D) HitInfo {
 	dx := p.X - b.Center.X
 	px := b.Radius.X - AbsFloat(dx)
 	if px <= 0 {
@@ -64,7 +66,7 @@ func (b AABB) IntersectPoint(p Point) HitInfo {
 	return hit
 }
 
-func (a AABB) IntersectSegment(b Point, delta Vector2D, paddingX, paddingY float64) HitInfo {
+func (a AABB) IntersectSegment(b Vector2D, delta Vector2D, paddingX, paddingY float64) HitInfo {
 	scaleX, scaleY := 1.0/delta.X, 1.0/delta.Y
 	signX, signY := SignFloat(scaleX), SignFloat(scaleY)
 
@@ -73,6 +75,21 @@ func (a AABB) IntersectSegment(b Point, delta Vector2D, paddingX, paddingY float
 
 	farTimeX := (a.Center.X + signX*(a.Radius.X+paddingX) - b.X) * scaleX
 	farTimeY := (a.Center.Y + signY*(a.Radius.Y+paddingY) - b.Y) * scaleY
+
+	// https://github.com/noonat/intersect/issues/9
+	// These fix the issue of getting stuck on the x-axis when touching a tile on the y-axis (and vice versa)
+	if math.IsNaN(nearTimeX) {
+		nearTimeX = math.Inf(+1)
+	}
+	if math.IsNaN(nearTimeY) {
+		nearTimeY = math.Inf(+1)
+	}
+	if math.IsNaN(farTimeX) {
+		farTimeX = math.Inf(-1)
+	}
+	if math.IsNaN(farTimeY) {
+		farTimeY = math.Inf(-1)
+	}
 
 	if nearTimeX > farTimeY || nearTimeY > farTimeX {
 		return HitInfo{HasHit: false}

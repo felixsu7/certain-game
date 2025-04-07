@@ -118,11 +118,11 @@ func DefaultNPCSpriteFunc(e *core.Entity, dc *core.Game) *core.EntityDrawDescrib
 
 func HumanBoundingBoxFunc(e *core.Entity, uc *core.Game) core.AABB {
 	return core.AABB{
-		Center: core.Point{
+		Center: core.Vector2D{
 			// TODO FIXME this was suppposed to be centered already...
 			X: e.Pos.X + 0.5, Y: e.Pos.Y - 0.5,
 		},
-		Radius: core.Point{
+		Radius: core.Vector2D{
 			// TODO FIXME y is currently hacky fixed.
 			X: 0.4, Y: 0.4999,
 		},

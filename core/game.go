@@ -65,11 +65,12 @@ func (g *Game) Init() error {
 		img.DrawImage(g.Sprite.Tile(261), op)
 
 		// vector.DrawFilledCircle(img, float32(x), float32(y), 5, color.White, true)
-
-		for _, aabb := range PublicSolidTiles {
-			g.Graphics.Draw(i, img, aabb.Center.X*16, aabb.Center.Y*16)
-		}
-		g.Debug.Expose("publicSolidTileAABBs", PublicSolidTiles)
+		/*
+			for _, aabb := range PublicSolidTiles {
+				g.Graphics.Draw(i, img, aabb.Center.X*16, aabb.Center.Y*16)
+			}
+			g.Debug.Expose("publicSolidTileAABBs", PublicSolidTiles)
+		*/
 	})
 	g.Debug.ToggleGizmo("solidTileAABBs", true)
 
@@ -110,7 +111,7 @@ func (g *Game) Layout(outsideWidth, outsideHeight int) (screenWidth, screenHeigh
 }
 
 type Scene interface {
-	Update(*Game, float64) error
+	Update(*Game, float64)
 	Draw(*Game, *ebiten.Image)
 	Init(*Game) error
 	Load(*Game) error
@@ -118,19 +119,25 @@ type Scene interface {
 }
 
 func (g *Game) AddScene(scene Scene, name string) {
-	scene.Init(g)
+	if err := scene.Init(g); err != nil {
+		g.Debug.Error("Scenes", "Error initing scene %s: %#v", name, err)
+	}
 	g.scenes[name] = scene
 }
 
 func (g *Game) SwitchScene(name string) {
 	newScene, exists := g.scenes[name]
 	if !exists {
-		Logger.Fatal("Game", "scene %s not found!", name)
+		g.Debug.Error("Scenes", "scene %s not found!", name)
 		return
 	}
 	if g.currentScene != nil {
-		g.currentScene.Unload(g)
+		if err := g.currentScene.Unload(g); err != nil {
+			g.Debug.Error("Scenes", "Error unloading current scene: %#v", err)
+		}
 	}
 	g.currentScene = newScene
-	g.currentScene.Load(g)
+	if err := g.currentScene.Load(g); err != nil {
+		g.Debug.Error("Scenes", "Error loading scene %s: %#v", name, err)
+	}
 }

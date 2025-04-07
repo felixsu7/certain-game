@@ -72,9 +72,6 @@ func (ms *MainScene) Init(g *core.Game) error {
 			return
 		}
 		player := g.World.Entities.Storage[ms.playerID]
-		x, y := player.Pos.X-g.Graphics.CameraX, player.Pos.Y-g.Graphics.CameraY
-		x += float64(i.Bounds().Dx()) / 2
-		y -= float64(i.Bounds().Dy()) / 2
 
 		img := ebiten.NewImage(128, 128)
 		op := &ebiten.DrawImageOptions{}
@@ -86,7 +83,7 @@ func (ms *MainScene) Init(g *core.Game) error {
 		g.Graphics.Draw(i, img, player.Pos.X*16, player.Pos.Y*16)
 	})
 	g.Debug.ToggleGizmo("basicExposedVariablesHUD", true)
-	g.Debug.ToggleGizmo("pointPlayerPos", true)
+	// g.Debug.ToggleGizmo("pointPlayerPos", true)
 
 	g.Debug.GloballyEnabled = true
 
@@ -104,7 +101,7 @@ func (ms *MainScene) Unload(g *core.Game) error {
 	return nil
 }
 
-func (ms *MainScene) Update(g *core.Game, dt float64) error {
+func (ms *MainScene) Update(g *core.Game, dt float64) {
 	player := g.World.Entities.Storage[core.EntityID(ms.playerID)]
 
 	if ms.cameraLock {
@@ -112,8 +109,6 @@ func (ms *MainScene) Update(g *core.Game, dt float64) error {
 	}
 
 	ms.exposeVariables(g)
-
-	return nil
 }
 
 func (ms *MainScene) Draw(g *core.Game, screen *ebiten.Image) {
@@ -203,7 +198,7 @@ func (ms *MainScene) bindJustPressedKeys(g *core.Game) {
 	g.Input.BindJustPressedKey(core.ControlDebug, func(*core.Game) {
 		g.World.Tiles.Refresh(g)
 
-		core.PublicSolidTiles = make(map[core.IntPosition]core.AABB)
+		// core.PublicSolidTiles = make(map[core.IntPosition]core.AABB)
 		player := g.World.Entities.Storage[core.EntityID(ms.playerID)]
 
 		// TODO move this into DebugManager

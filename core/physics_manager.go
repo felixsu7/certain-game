@@ -8,11 +8,6 @@ const (
 	DefaultFriction = 10.0
 )
 
-var (
-	PublicSolidTiles = make(map[IntPosition]AABB)
-	PublicEntityAABB = []AABB{}
-)
-
 type PhysicsManager struct{}
 
 func NewPhysicsManager() PhysicsManager {
@@ -26,7 +21,7 @@ func (g *Game) EntityCurrentTile(e *Entity) (TileID, TileData) {
 
 func RelevantTiles(pos Vector2D, delta Vector2D) (IntPosition, IntPosition) {
 	rect := Rect{
-		TopLeft: Point(pos), BottomRight: Point{X: pos.X + delta.X, Y: pos.Y + delta.Y},
+		TopLeft: pos, BottomRight: pos.Add(delta),
 	}
 
 	// Corrects point positions.
@@ -68,7 +63,7 @@ func RelevantTiles(pos Vector2D, delta Vector2D) (IntPosition, IntPosition) {
 }
 
 func (pm *PhysicsManager) UpdateEntity(e *Entity, g *Game) {
-	g.Debug.Expose("e's prevel", e.Vel)
+	// g.Debug.Expose("e's prevel", e.Vel)
 	_, tileData := g.EntityCurrentTile(e)
 	entityAABB := g.World.Entities.BoundingBox(e, g)
 
@@ -92,32 +87,32 @@ func (pm *PhysicsManager) UpdateEntity(e *Entity, g *Game) {
 			if solid {
 				//			g.Debug.Info("solid", "%d, %d", x, y)
 				aabb := AABB{
-					Center: Point{
+					Center: Vector2D{
 						X: float64(x) + 0.5, Y: float64(y) - 0.5,
 					},
-					Radius: Point{X: 0.5, Y: 0.5},
+					Radius: Vector2D{X: 0.5, Y: 0.5},
 				}
 				solidTilesAABBs = append(solidTilesAABBs, aabb)
-				PublicSolidTiles[IntPosition{X: x, Y: y}] = aabb
+				// PublicSolidTiles[IntPosition{X: x, Y: y}] = aabb
 			}
 		}
 	}
 
-	g.Debug.Expose("predelta", deltaX, deltaY)
+	// g.Debug.Expose("predelta", deltaX, deltaY)
 
 	sweepInfo := entityAABB.SweepInto(solidTilesAABBs, Vector2D{X: deltaX, Y: deltaY})
-	PublicEntityAABB = append(PublicEntityAABB, entityAABB)
+	//PublicEntityAABB = append(PublicEntityAABB, entityAABB)
 	/*.
 	g.Debug.Expose("solidTilesAABBs", solidTilesAABBs)
 	g.Debug.Expose("entityAABB", entityAABB)
 	g.Debug.Expose("topLeft", topLeft)
 	g.Debug.Expose("size", size)
 	g.Debug.Expose("sweepInfo.Hit.Delta", sweepInfo.Hit.Delta)
-	*/
 	g.Debug.Expose("solidTilesAABBs", len(solidTilesAABBs))
 	g.Debug.Expose("normal", sweepInfo.Hit.Normal)
 	g.Debug.Expose("delta", sweepInfo.Hit.Delta)
 	g.Debug.Expose("a", sweepInfo.Hit.Pos)
+	*/
 
 	e.Vel.X = ClampFloat(e.Vel.X, -e.Speed/tileData.Friction, e.Speed/tileData.Friction)
 	e.Vel.Y = ClampFloat(e.Vel.Y, -e.Speed/tileData.Friction, e.Speed/tileData.Friction)
@@ -131,5 +126,7 @@ func (pm *PhysicsManager) UpdateEntity(e *Entity, g *Game) {
 
 	if !sweepInfo.Hit.HasHit {
 	} else {
+		e.Vel.X = 0
+		e.Vel.Y = 0
 	}
 }

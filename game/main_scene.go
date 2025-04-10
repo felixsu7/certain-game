@@ -127,6 +127,7 @@ func (ms *MainScene) exposeVariables(g *core.Game) {
 	g.Debug.Expose("Chunk Local Coordinates", fmt.Sprintf("%d, %d", l%16, l/16))
 	g.Debug.Expose("Standing on Tile", g.World.Tiles.Get(int(math.Round(player.Pos.X)), int(math.Round(player.Pos.Y))))
 	g.Debug.Expose("Player Velocity", player.Vel)
+	g.Debug.Expose("Entity Count", len(g.World.Entities.Storage))
 }
 
 func (ms *MainScene) bindPressingKeys(g *core.Game) {

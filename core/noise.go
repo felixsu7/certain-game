@@ -1,288 +1,165 @@
-// TEMPORARY
-
-// Package perlin provides coherent noise function over 1, 2 or 3 dimensions
-// This code is go adaptation based on C implementation that can be found here:
-// http://git.gnome.org/browse/gegl/tree/operations/common/perlin/perlin.c
-// (original copyright Ken Perlin)
 package core
 
-import (
-	"math"
-	"math/rand"
-)
+// Port of https://github.com/MarcoCiaramella/OpenSimplex2/blob/main/CPU/OpenSimplex2F/OpenSimplex2F.c to Go.
+// Only the 2D Noises is included here.
 
-// General constants
 const (
-	B  = 0x100
-	N  = 0x1000
-	BM = 0xff
+	PSIZE = 2048
+	PMASK = 2047
+	N2    = 0.01001634121365712
 )
 
-// Perlin is the noise generator
-type Perlin struct {
-	alpha float64
-	beta  float64
-	n     int32
+var (
+	gradients2D = newGrad2ConstArray()
+	lookup2D    = NewLatticePointConstArray()
+)
 
-	p  [B + B + 2]int32
-	g3 [B + B + 2][3]float64
-	g2 [B + B + 2][2]float64
-	g1 [B + B + 2]float64
+type (
+	grad         Vector2D
+	latticePoint struct {
+		xsv int
+		ysv int
+		dx  float64
+		dy  float64
+	}
+)
+
+func newGrad2ConstArray() []grad {
+	arr := []grad{}
+	arr = append(arr, grad{0.130526192220052, 0.99144486137381})
+	arr = append(arr, grad{0.38268343236509, 0.923879532511287})
+	arr = append(arr, grad{0.608761429008721, 0.793353340291235})
+	arr = append(arr, grad{0.793353340291235, 0.608761429008721})
+	arr = append(arr, grad{0.923879532511287, 0.38268343236509})
+	arr = append(arr, grad{0.99144486137381, 0.130526192220051})
+
+	arr = append(arr, grad{0.99144486137381, -0.130526192220051})
+	arr = append(arr, grad{0.923879532511287, -0.38268343236509})
+	arr = append(arr, grad{0.793353340291235, -0.60876142900872})
+	arr = append(arr, grad{0.608761429008721, -0.793353340291235})
+	arr = append(arr, grad{0.38268343236509, -0.923879532511287})
+	arr = append(arr, grad{0.130526192220052, -0.99144486137381})
+
+	arr = append(arr, grad{-0.130526192220052, -0.99144486137381})
+	arr = append(arr, grad{-0.38268343236509, -0.923879532511287})
+	arr = append(arr, grad{-0.608761429008721, -0.793353340291235})
+	arr = append(arr, grad{-0.793353340291235, -0.608761429008721})
+	arr = append(arr, grad{-0.923879532511287, -0.38268343236509})
+	arr = append(arr, grad{-0.99144486137381, -0.130526192220052})
+
+	arr = append(arr, grad{-0.99144486137381, 0.130526192220051})
+	arr = append(arr, grad{-0.923879532511287, 0.38268343236509})
+	arr = append(arr, grad{-0.793353340291235, 0.608761429008721})
+	arr = append(arr, grad{-0.608761429008721, 0.793353340291235})
+	arr = append(arr, grad{-0.38268343236509, 0.923879532511287})
+	arr = append(arr, grad{-0.130526192220052, 0.99144486137381})
+
+	gradients2D := make([]grad, PSIZE)
+	for i := 0; i < 24; i++ {
+		arr[i].X /= N2
+		arr[i].Y /= N2
+	}
+	for idx := range gradients2D {
+		gradients2D[idx] = arr[idx%24]
+	}
+	return gradients2D
 }
 
-// NewPerlin creates new Perlin noise generator
-// In what follows "alpha" is the weight when the sum is formed.
-// Typically it is 2, As this approaches 1 the function is noisier.
-// "beta" is the harmonic scaling/spacing, typically 2, n is the
-// number of iterations and seed is the math.rand seed value to use
-func NewPerlin(alpha, beta float64, n int32, seed int64) *Perlin {
-	return NewPerlinRandSource(alpha, beta, n, rand.NewSource(seed))
+func newLatticePoint(xsv, ysv int) latticePoint {
+	plp := latticePoint{
+		xsv: xsv,
+		ysv: ysv,
+	}
+	ssv := float64(xsv+ysv) * -0.211324865405187
+	plp.dx = -float64(xsv) - ssv
+	plp.dy = -float64(ysv) - ssv
+	return plp
 }
 
-// NewPerlinRandSource creates new Perlin noise generator
-// In what follows "alpha" is the weight when the sum is formed.
-// Typically it is 2, As this approaches 1 the function is noisier.
-// "beta" is the harmonic scaling/spacing, typically 2, n is the
-// number of iterations and source is source of pseudo-random int64 values
-func NewPerlinRandSource(alpha, beta float64, n int32, source rand.Source) *Perlin {
-	var p Perlin
-	var i, j int32
+func NewLatticePointConstArray() []latticePoint {
+	return []latticePoint{
+		newLatticePoint(1, 0), newLatticePoint(0, 0), newLatticePoint(1, 1), newLatticePoint(0, 1),
+	}
+}
 
-	p.alpha = alpha
-	p.beta = beta
-	p.n = n
+type Noise struct {
+	Perm []int16
+	Grad []grad
+}
 
-	r := rand.New(source)
+func NewNoise(seed uint64) Noise {
+	n := Noise{}
+	n.Perm = make([]int16, PSIZE)
+	n.Grad = make([]grad, PSIZE)
 
-	for i = 0; i < B; i++ {
-		p.p[i] = i
-		p.g1[i] = float64((r.Int31()%(B+B))-B) / B
+	source := make([]int16, PSIZE)
+	for idx := range source {
+		source[idx] = int16(idx) // This is fine...
+	}
+	for i := PSIZE - 1; i >= 0; i-- {
+		seed = seed*6364136223846793005 + 1442695040888963407
+		r := int(seed+31) % (i + 1)
+		if r < 0 {
+			r += i + 1
+		}
+		n.Perm[i] = source[i]
+		n.Grad[i] = gradients2D[n.Perm[i]]
+		source[r] = source[i]
+	}
 
-		for j = 0; j < 2; j++ {
-			p.g2[i][j] = float64((r.Int31()%(B+B))-B) / B
+	return n
+}
+
+func (n *Noise) Noise2(x, y float64) float64 {
+	s := 0.366025403784439 * (x + y)
+	xs, ys := x+s, y+s
+
+	return n.noise2Base(xs, ys)
+}
+
+func (n *Noise) Noise2XBeforeY(x, y float64) float64 {
+	xx := x * 0.7071067811865476
+	yy := y * 1.224744871380249
+
+	return n.noise2Base(yy+xx, yy-xx)
+}
+
+func (n *Noise) noise2Base(xs, ys float64) float64 {
+	value := 0.0
+
+	xsb, ysb := fastFloor(xs), fastFloor(ys)
+	xsi, ysi := xs-float64(xsb), ys-float64(ysb)
+
+	index := int((ysi-xsi)/2 + 1)
+
+	ssi := (xsi + ysi) * -0.211324865405187
+	xi, yi := xsi+ssi, ysi+ssi
+
+	for i := 0; i < 3; i++ {
+		c := lookup2D[index+i]
+		dx, dy := xi+c.dx, yi+c.dy
+		attn := 0.5 - dx*dx - dy*dy
+		if attn <= 0 {
+			continue
 		}
 
-		normalize2(&p.g2[i])
+		pxm, pym := (xsb+c.xsv)&PMASK, (ysb+c.ysv)&PMASK
+		grad := n.Grad[int(n.Perm[pxm])^pym]
+		extrapolation := grad.X*dx + grad.Y*dy
 
-		for j = 0; j < 3; j++ {
-			p.g3[i][j] = float64((r.Int31()%(B+B))-B) / B
-		}
-		normalize3(&p.g3[i])
+		attn *= attn
+		value += attn * attn * extrapolation
 	}
 
-	for ; i > 0; i-- {
-		j = r.Int31() % B
-		p.p[i], p.p[j] = p.p[j], p.p[i]
+	return value
+}
+
+func fastFloor(x float64) int {
+	// return int(math.Floor(x))
+	xi := int(x)
+	if x < float64(xi) {
+		return xi - 1
+	} else {
+		return xi
 	}
-
-	for i = 0; i < B+2; i++ {
-		p.p[B+i], p.g1[B+i] = p.p[i], p.g1[i]
-		for j = 0; j < 2; j++ {
-			p.g2[B+i][j] = p.g2[i][j]
-		}
-		for j = 0; j < 3; j++ {
-			p.g3[B+i][j] = p.g3[i][j]
-		}
-	}
-
-	return &p
-}
-
-func normalize2(v *[2]float64) {
-	s := math.Sqrt(v[0]*v[0] + v[1]*v[1])
-	v[0], v[1] = v[0]/s, v[1]/s
-}
-
-func normalize3(v *[3]float64) {
-	s := math.Sqrt(v[0]*v[0] + v[1]*v[1] + v[2]*v[2])
-	v[0], v[1], v[2] = v[0]/s, v[1]/s, v[2]/s
-}
-
-func at2(rx, ry float64, q [2]float64) float64 {
-	return rx*q[0] + ry*q[1]
-}
-
-func at3(rx, ry, rz float64, q [3]float64) float64 {
-	return rx*q[0] + ry*q[1] + rz*q[2]
-}
-
-func sCurve(t float64) float64 {
-	return t * t * (3. - 2.*t)
-}
-
-func lerp(t, a, b float64) float64 {
-	return a + t*(b-a)
-}
-
-func (p *Perlin) noise1(arg float64) float64 {
-	var vec [1]float64
-	vec[0] = arg
-
-	t := vec[0] + N
-	bx0 := int32(t) & BM
-	bx1 := (bx0 + 1) & BM
-	rx0 := t - float64(int32(t))
-	rx1 := rx0 - 1.
-
-	sx := sCurve(rx0)
-	u := rx0 * p.g1[p.p[bx0]]
-	v := rx1 * p.g1[p.p[bx1]]
-
-	return lerp(sx, u, v)
-}
-
-func (p *Perlin) noise2(vec [2]float64) float64 {
-	t := vec[0] + N
-	bx0 := int32(t) & BM
-	bx1 := (bx0 + 1) & BM
-	rx0 := t - float64(int32(t))
-	rx1 := rx0 - 1.
-
-	t = vec[1] + N
-	by0 := int32(t) & BM
-	by1 := (by0 + 1) & BM
-	ry0 := t - float64(int32(t))
-	ry1 := ry0 - 1.
-
-	i := p.p[bx0]
-	j := p.p[bx1]
-
-	b00 := p.p[i+by0]
-	b10 := p.p[j+by0]
-	b01 := p.p[i+by1]
-	b11 := p.p[j+by1]
-
-	sx := sCurve(rx0)
-	sy := sCurve(ry0)
-
-	q := p.g2[b00]
-	u := at2(rx0, ry0, q)
-	q = p.g2[b10]
-	v := at2(rx1, ry0, q)
-	a := lerp(sx, u, v)
-
-	q = p.g2[b01]
-	u = at2(rx0, ry1, q)
-	q = p.g2[b11]
-	v = at2(rx1, ry1, q)
-	b := lerp(sx, u, v)
-
-	return lerp(sy, a, b)
-}
-
-func (p *Perlin) noise3(vec [3]float64) float64 {
-	t := vec[0] + N
-	bx0 := int32(t) & BM
-	bx1 := (bx0 + 1) & BM
-	rx0 := t - float64(int32(t))
-	rx1 := rx0 - 1.
-
-	t = vec[1] + N
-	by0 := int32(t) & BM
-	by1 := (by0 + 1) & BM
-	ry0 := t - float64(int32(t))
-	ry1 := ry0 - 1.
-
-	t = vec[2] + N
-	bz0 := int32(t) & BM
-	bz1 := (bz0 + 1) & BM
-	rz0 := t - float64(int32(t))
-	rz1 := rz0 - 1.
-
-	i := p.p[bx0]
-	j := p.p[bx1]
-
-	b00 := p.p[i+by0]
-	b10 := p.p[j+by0]
-	b01 := p.p[i+by1]
-	b11 := p.p[j+by1]
-
-	t = sCurve(rx0)
-	sy := sCurve(ry0)
-	sz := sCurve(rz0)
-
-	q := p.g3[b00+bz0]
-	u := at3(rx0, ry0, rz0, q)
-	q = p.g3[b10+bz0]
-	v := at3(rx1, ry0, rz0, q)
-	a := lerp(t, u, v)
-
-	q = p.g3[b01+bz0]
-	u = at3(rx0, ry1, rz0, q)
-	q = p.g3[b11+bz0]
-	v = at3(rx1, ry1, rz0, q)
-	b := lerp(t, u, v)
-
-	c := lerp(sy, a, b)
-
-	q = p.g3[b00+bz1]
-	u = at3(rx0, ry0, rz1, q)
-	q = p.g3[b10+bz1]
-	v = at3(rx1, ry0, rz1, q)
-	a = lerp(t, u, v)
-
-	q = p.g3[b01+bz1]
-	u = at3(rx0, ry1, rz1, q)
-	q = p.g3[b11+bz1]
-	v = at3(rx1, ry1, rz1, q)
-	b = lerp(t, u, v)
-
-	d := lerp(sy, a, b)
-
-	return lerp(sz, c, d)
-}
-
-// Noise1D generates 1-dimensional Perlin Noise value
-func (p *Perlin) Noise1D(x float64) float64 {
-	var scale float64 = 1
-	var sum, val float64
-	var i int32
-	px := x
-
-	for i = 0; i < p.n; i++ {
-		val = p.noise1(px)
-		sum += val / scale
-		scale *= p.alpha
-		px *= p.beta
-	}
-	return sum
-}
-
-// Noise2D Generates 2-dimensional Perlin Noise value
-func (p *Perlin) Noise2D(x, y float64) float64 {
-	var scale float64 = 1
-	var sum, val float64
-	var i int32
-	px := [2]float64{x, y}
-
-	for i = 0; i < p.n; i++ {
-		val = p.noise2(px)
-		sum += val / scale
-		scale *= p.alpha
-		px[0] *= p.beta
-		px[1] *= p.beta
-	}
-	return sum
-}
-
-// Noise3D Generates 3-dimensional Perlin Noise value
-func (p *Perlin) Noise3D(x, y, z float64) float64 {
-	var scale float64 = 1
-	var sum, val float64
-	var i int32
-	px := [3]float64{x, y, z}
-
-	if z < 0.0000 {
-		return p.Noise2D(x, y)
-	}
-
-	for i = 0; i < p.n; i++ {
-		val = p.noise3(px)
-		sum += val / scale
-		scale *= p.alpha
-		px[0] *= p.beta
-		px[1] *= p.beta
-		px[2] *= p.beta
-	}
-	return sum
 }

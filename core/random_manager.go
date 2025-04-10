@@ -1,40 +1,26 @@
-// MT19937
-
 package core
 
 import "time"
 
 const (
-	upperMask = 0xFFFFFFFF80000000
-	lowerMask = 0x000000007FFFFFFF
-)
-
-const (
-	nn              = 312
-	mm              = nn / 2
 	DefaultPRNGSeed = 83558
 )
 
 var DefaultPRNG = NewRandomManager(uint64(time.Now().UnixMilli()))
 
-var matrixA = [2]uint64{0, 0xB5026F5AA96619E9}
-
 func RandomTile(x, y int, rm *RandomManager) TileID {
-	v := TileID(ClampInt(
-		int(rm.Noise2D(float64(x)*0.1, float64(y)*0.1)*7)+1,
-		0, 6))
+	v := TileID(int(rm.noise.Noise2(float64(x)*0.1, float64(y)*0.1)*6)) % 6
 	return TileIDSetMain + (v << TileIDTileShift)
 }
 
 type RandomManager struct {
-	state   []uint64
-	counter int
-	perlin  Perlin
+	state [4]uint64
+	noise Noise
 }
 
 func NewRandomManager(seed uint64) RandomManager {
 	rm := RandomManager{
-		perlin: *NewPerlin(2, 2, 8, int64(seed)),
+		noise: NewNoise(seed),
 	}
 
 	if seed == 0 {
@@ -55,42 +41,40 @@ func (rm *RandomManager) FloatRanged(l, h float64) float64 {
 	return 0
 }
 
-func (rm *RandomManager) Seed(seed uint64) {
-	state := make([]uint64, nn)
-	var counter int
-	state[0] = seed
-	for counter = 1; counter < len(state); counter++ {
-		state[counter] = 6364136223846793005*(state[counter-1]^(state[counter-1]>>62)) + uint64(counter)
-	}
-	rm.state = state
-	rm.counter = counter
+// https://rosettacode.org/wiki/Pseudo-random_numbers/Splitmix64
+func SplitMix(state uint64) (uint64, uint64) {
+	state += 0x9e3779b97f4a7c15
+	z := state
+	z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9
+	z = (z ^ (z >> 27)) * 0x94d049bb133111eb
+	return z ^ (z >> 31), state
 }
 
-func (rm *RandomManager) Uint64() uint64 {
-	if rm.counter >= nn {
-		if rm.counter >= nn+1 {
-			rm.Seed(DefaultPRNGSeed)
-		}
-		for i := 0; i < nn-1; i++ {
-			x := (rm.state[i] & upperMask) | (rm.state[i+1] & lowerMask)
-			if i < (nn - mm) {
-				rm.state[i] = rm.state[i+mm] ^ (x >> 1) ^ matrixA[int(x&0x01)]
-			} else {
-				rm.state[i] = rm.state[i+(mm-nn)] ^ (x >> 1) ^ matrixA[int(x&0x01)]
-			}
-		}
-		x := (rm.state[nn-1] & upperMask) | (rm.state[0] & lowerMask)
-		rm.state[nn-1] = rm.state[mm-1] ^ (x >> 1) ^ matrixA[int(x&0x01)]
-		rm.counter = 0
-	}
+func (rm *RandomManager) Seed(seed uint64) {
+	seed, rm.state[0] = SplitMix(seed)
+	seed, rm.state[1] = SplitMix(seed)
+	seed, rm.state[2] = SplitMix(seed)
+	_, rm.state[3] = SplitMix(seed)
+}
 
-	x := rm.state[rm.counter]
-	rm.counter++
-	x ^= (x >> 29) & 0xFFFFFFFFFFFFFFFF
-	x ^= (x << 17) & 0x71D67FFFEDA60000
-	x ^= (x << 37) & 0xFFF7EEE000000000
-	x ^= (x >> 43)
-	return x
+func rol64(x uint64, k int) uint64 {
+	return (x << k) | (x >> (64 - k))
+}
+
+// https://en.m.wikipedia.org/wiki/Xorshift (Xoshiro256**)
+func (rm *RandomManager) Uint64() uint64 {
+	result := rol64(rm.state[1]*5, 7) * 9
+	t := rm.state[1] << 17
+
+	rm.state[2] ^= rm.state[0]
+	rm.state[3] ^= rm.state[1]
+	rm.state[1] ^= rm.state[2]
+	rm.state[0] ^= rm.state[3]
+
+	rm.state[2] ^= t
+	rm.state[3] = rol64(rm.state[3], 45)
+
+	return result
 }
 
 func (rm *RandomManager) Float() float64 {
@@ -98,5 +82,5 @@ func (rm *RandomManager) Float() float64 {
 }
 
 func (rm *RandomManager) Noise2D(x, y float64) float64 {
-	return rm.perlin.Noise2D(x, y)
+	return rm.noise.Noise2(x, y)
 }

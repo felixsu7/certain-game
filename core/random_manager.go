@@ -1,27 +1,43 @@
 package core
 
-import "time"
+import (
+	"time"
+
+	"github.com/felixsu7/a-certain-roguelike-game/core/fastnoise"
+)
 
 const (
 	DefaultPRNGSeed = 83558
+	offsetX         = 57265
+	offsetY         = 824654
+	period          = 0.5
+	freq            = 1.0 / period
 )
+
+var i = 0
 
 var DefaultPRNG = NewRandomManager(uint64(time.Now().UnixMilli()))
 
 func RandomTile(x, y int, rm *RandomManager) TileID {
-	v := TileID(int(rm.noise.Noise2(float64(x)*0.1, float64(y)*0.1)*6)) % 6
-	return TileIDSetMain + (v << TileIDTileShift)
+	v := rm.Noise2D(float64(x+offsetX)*freq, float64(y+offsetY)*freq)
+
+	vint := ClampInt(int(v*6), 0, 6)
+
+	return TileIDSetMain + (TileID(vint) << TileIDTileShift)
 }
 
 type RandomManager struct {
 	state [4]uint64
-	noise Noise
+	noise *fastnoise.State[float64]
 }
 
 func NewRandomManager(seed uint64) RandomManager {
 	rm := RandomManager{
-		noise: NewNoise(seed),
+		noise: fastnoise.New[float64](),
 	}
+	rm.noise.Seed = int(seed)
+	rm.noise.Octaves = 2
+	rm.noise.NoiseType(fastnoise.Perlin)
 
 	if seed == 0 {
 		rm.Seed(DefaultPRNGSeed)
@@ -82,5 +98,5 @@ func (rm *RandomManager) Float() float64 {
 }
 
 func (rm *RandomManager) Noise2D(x, y float64) float64 {
-	return rm.noise.Noise2(x, y)
+	return (rm.noise.GetNoise2D(x, y) + 1) / 2
 }

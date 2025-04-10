@@ -73,7 +73,6 @@ func (g *Game) Init() error {
 		*/
 	})
 	g.Debug.ToggleGizmo("solidTileAABBs", true)
-	newGrad2ConstArray()
 	g.SwitchScene("main")
 
 	return nil

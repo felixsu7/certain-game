@@ -98,3 +98,7 @@ func (gm *GraphicsManager) ZoomOut() {
 	}
 	gm.CameraZoom += 1.0
 }
+
+func (gm *GraphicsManager) ScreenToWorld(x, y int) (float64, float64) {
+	return (((float64(x) - gm.WindowWidth/2) / gm.CameraZoom) + gm.CameraX) / 16, (-((float64(y) - gm.WindowHeight/2) / gm.CameraZoom) + gm.CameraY) / 16
+}

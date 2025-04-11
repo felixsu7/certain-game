@@ -72,7 +72,6 @@ func (g *Game) Init() error {
 			g.Debug.Expose("publicSolidTileAABBs", PublicSolidTiles)
 		*/
 	})
-	g.Debug.ToggleGizmo("solidTileAABBs", true)
 	g.SwitchScene("main")
 
 	return nil

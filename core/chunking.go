@@ -24,6 +24,10 @@ func (c *Chunk) SetLocalTile(x, y int, tile TileID) {
 	c.Tiles[ConvertToLocalChunk(x, y)] = tile
 }
 
+func (c *Chunk) SetLocalTileRelative(p ChunkRelativePosition, tile TileID) {
+	c.Tiles[p] = tile
+}
+
 type ChunkContainer map[ChunkPosition]Chunk
 
 func NewChunkContainer() ChunkContainer {

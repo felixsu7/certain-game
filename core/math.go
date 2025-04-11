@@ -7,7 +7,7 @@ const (
 	MaxPositiveInteger = 2147483647
 )
 
-const TOLERANCE = 0.0001
+const TOLERANCE = 0.00000001
 
 func MaxInt(a, b int) int {
 	if a > b {
@@ -80,6 +80,16 @@ func BiCeil(v float64) float64 {
 	}
 	if v < -TOLERANCE {
 		return math.Floor(v)
+	}
+	return 0
+}
+
+func BiFloor(v float64) float64 {
+	if v > TOLERANCE {
+		return math.Floor(v)
+	}
+	if v < -TOLERANCE {
+		return math.Ceil(v)
 	}
 	return 0
 }

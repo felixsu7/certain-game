@@ -14,8 +14,6 @@ const (
 	freq            = 1.0 / period
 )
 
-var i = 0
-
 var DefaultPRNG = NewRandomManager(uint64(time.Now().UnixMilli()))
 
 func RandomTile(x, y int, rm *RandomManager) TileID {

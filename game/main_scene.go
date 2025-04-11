@@ -14,8 +14,9 @@ const (
 )
 
 type MainScene struct {
-	cameraLock bool
-	playerID   core.EntityID
+	cameraLock        bool
+	playerID          core.EntityID
+	tilePaintSelector core.TileID
 }
 
 func (ms *MainScene) Init(g *core.Game) error {
@@ -65,6 +66,7 @@ func (ms *MainScene) Init(g *core.Game) error {
 
 	ms.cameraLock = true
 	ms.playerID = core.EntityID(core.EntityDefaultPlayer)
+	ms.tilePaintSelector = core.TileIDSetMain
 
 	g.Debug.AddDefaultGizmos()
 	g.Debug.AddGizmo("pointPlayerPos", func(g *core.Game, i *ebiten.Image) {
@@ -82,7 +84,27 @@ func (ms *MainScene) Init(g *core.Game) error {
 
 		g.Graphics.Draw(i, img, player.Pos.X*16, player.Pos.Y*16)
 	})
-	g.Debug.ToggleGizmo("basicExposedVariablesHUD", true)
+	g.Debug.EnabledGizmos.Add("basicExposedVariablesHUD")
+
+	g.Debug.AddGizmo("pointerTest", func(g *core.Game, i *ebiten.Image) {
+		if i == nil {
+			return
+		}
+		if !ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft) {
+			return
+		}
+
+		cursorX, cursorY := ebiten.CursorPosition()
+		g.Debug.Expose("Cursor Position", cursorX, cursorY)
+
+		fx, fy := g.Graphics.ScreenToWorld(cursorX, cursorY)
+		x, y := int(math.Floor(fx)), int(math.Ceil(fy))
+
+		g.Debug.Expose("Cursor Position as Tile", x, y)
+		g.World.Tiles.Set(x, y, ms.tilePaintSelector)
+	})
+	g.Debug.EnabledGizmos.Add("pointerTest")
+
 	// g.Debug.ToggleGizmo("pointPlayerPos", true)
 
 	g.Debug.GloballyEnabled = true
@@ -128,6 +150,7 @@ func (ms *MainScene) exposeVariables(g *core.Game) {
 	g.Debug.Expose("Standing on Tile", g.World.Tiles.Get(int(math.Round(player.Pos.X)), int(math.Round(player.Pos.Y))))
 	g.Debug.Expose("Player Velocity", player.Vel)
 	g.Debug.Expose("Entity Count", len(g.World.Entities.Storage))
+	g.Debug.Expose("Selected Tile", ms.tilePaintSelector)
 }
 
 func (ms *MainScene) bindPressingKeys(g *core.Game) {
@@ -177,15 +200,25 @@ func (ms *MainScene) bindPressingKeys(g *core.Game) {
 }
 
 func (ms *MainScene) bindJustPressedKeys(g *core.Game) {
-	g.Input.BindJustPressedKey(core.ControlButtonB, func(*core.Game) {
-		player := g.World.Entities.Storage[core.EntityID(ms.playerID)]
+	/*
+		g.Input.BindJustPressedKey(core.ControlButtonB, func(*core.Game) {
+			player := g.World.Entities.Storage[core.EntityID(ms.playerID)]
 
-		player.Speed -= 1
+			player.Speed -= 1
+		})
+		g.Input.BindJustPressedKey(core.ControlButtonC, func(*core.Game) {
+			player := g.World.Entities.Storage[core.EntityID(ms.playerID)]
+
+			player.Speed += 1
+		})
+	*/
+	g.Input.BindJustPressedKey(core.ControlButtonB, func(*core.Game) {
+		ms.tilePaintSelector--
+		ms.tilePaintSelector = core.TileID(core.ClampInt(int(ms.tilePaintSelector), int(core.TileIDSetMain), int(core.TileIDSetMain)+6))
 	})
 	g.Input.BindJustPressedKey(core.ControlButtonC, func(*core.Game) {
-		player := g.World.Entities.Storage[core.EntityID(ms.playerID)]
-
-		player.Speed += 1
+		ms.tilePaintSelector++
+		ms.tilePaintSelector = core.TileID(core.ClampInt(int(ms.tilePaintSelector), int(core.TileIDSetMain), int(core.TileIDSetMain)+6))
 	})
 
 	g.Input.BindJustPressedKey(core.ControlButtonZ, func(*core.Game) {

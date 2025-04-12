@@ -16,6 +16,7 @@ func NewPhysicsManager() PhysicsManager {
 
 func (g *Game) EntityCurrentTile(e *Entity) (TileID, TileData) {
 	tile := g.World.Tiles.Get(int(math.Round(e.Pos.X)), int(math.Round(e.Pos.Y)))
+
 	return tile, g.World.Tiles.TileData[tile]
 }
 
@@ -31,19 +32,6 @@ func RelevantTiles(pos Vector2D, delta Vector2D) (IntPosition, IntPosition) {
 			BottomRight: rect.TopLeft,
 		}
 	}
-	/*
-		if rect.TopLeft.X > rect.BottomRight.X {
-			temp := rect.TopLeft.X
-			rect.TopLeft.X = rect.BottomRight.X
-			rect.BottomRight.X = temp
-		}
-
-		if rect.TopLeft.Y < rect.BottomRight.Y {
-			temp := rect.BottomRight.Y
-			rect.BottomRight.Y = rect.TopLeft.Y
-			rect.TopLeft.Y = temp
-		}
-	*/
 
 	rect.TopLeft.X = BiCeil(rect.TopLeft.X) - 1
 	rect.TopLeft.Y = BiCeil(rect.TopLeft.Y) + 1
@@ -59,6 +47,7 @@ func RelevantTiles(pos Vector2D, delta Vector2D) (IntPosition, IntPosition) {
 		X: ClampInt(int(rect.BottomRight.X-rect.TopLeft.X), 3, MaxPositiveInteger),
 		Y: ClampInt(int(rect.BottomRight.Y-rect.TopLeft.Y), 3, MaxPositiveInteger),
 	}
+
 	return upperLeft, size
 }
 
@@ -93,26 +82,11 @@ func (pm *PhysicsManager) UpdateEntity(e *Entity, g *Game) {
 					Radius: Vector2D{X: 0.5, Y: 0.5},
 				}
 				solidTilesAABBs = append(solidTilesAABBs, aabb)
-				// PublicSolidTiles[IntPosition{X: x, Y: y}] = aabb
 			}
 		}
 	}
 
-	// g.Debug.Expose("predelta", deltaX, deltaY)
-
 	sweepInfo := entityAABB.SweepInto(solidTilesAABBs, Vector2D{X: deltaX, Y: deltaY})
-	//PublicEntityAABB = append(PublicEntityAABB, entityAABB)
-	/*.
-	g.Debug.Expose("solidTilesAABBs", solidTilesAABBs)
-	g.Debug.Expose("entityAABB", entityAABB)
-	g.Debug.Expose("topLeft", topLeft)
-	g.Debug.Expose("size", size)
-	g.Debug.Expose("sweepInfo.Hit.Delta", sweepInfo.Hit.Delta)
-	g.Debug.Expose("solidTilesAABBs", len(solidTilesAABBs))
-	g.Debug.Expose("normal", sweepInfo.Hit.Normal)
-	g.Debug.Expose("delta", sweepInfo.Hit.Delta)
-	g.Debug.Expose("a", sweepInfo.Hit.Pos)
-	*/
 
 	e.Vel.X = ClampFloat(e.Vel.X, -e.Speed/tileData.Friction, e.Speed/tileData.Friction)
 	e.Vel.Y = ClampFloat(e.Vel.Y, -e.Speed/tileData.Friction, e.Speed/tileData.Friction)

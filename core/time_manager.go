@@ -26,6 +26,7 @@ type TimeManager struct {
 
 func NewTimeManager() TimeManager {
 	firstUpdate := PresentTimestamp()
+
 	return TimeManager{
 		firstUpdate: firstUpdate,
 		lastUpdate:  firstUpdate,
@@ -41,5 +42,6 @@ func (tm *TimeManager) Update() float64 {
 	delta := float64(present-tm.lastUpdate) / 1000
 	tm.lastUpdate = present
 	tm.framesPassed++
+
 	return delta
 }

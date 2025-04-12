@@ -4,8 +4,6 @@ import (
 	"math"
 )
 
-var renderedChunks = 0
-
 // TileID First 16 bits is the misc data, middle 8 is the tileset, last 8 is the tile itself, you apply the mask first then shift it
 
 type TileID uint32
@@ -43,52 +41,55 @@ func NewTileManager() TileManager {
 		TileData:      make(map[TileID]TileData),
 		dirtyTextures: NewSet[ChunkPosition](),
 	}
+
 	return tm
 }
 
-func (tm *TileManager) ChunkGet(x, y int) *Chunk {
-	chunk, ok := tm.container[ChunkPosition{x, y}]
+func (tm *TileManager) Chunk(chunkX, chunkY int) *Chunk {
+	chunk, ok := tm.container[ChunkPosition{chunkX, chunkY}]
 	if ok {
 		return &chunk
 	}
+
 	return nil
 }
 
-func (tm *TileManager) ChunkSet(x, y int, chunk *Chunk) {
-	tm.container[ChunkPosition{x, y}] = *chunk
-	tm.dirtyTextures.Add(ChunkPosition{x, y})
+func (tm *TileManager) SetChunk(chunkX, chunkY int, chunk *Chunk) {
+	chunk.Pos = ChunkPosition{chunkX, chunkY}
+	tm.container[ChunkPosition{chunkX, chunkY}] = *chunk
+	tm.dirtyTextures.Add(ChunkPosition{chunkX, chunkY})
 }
 
-func (tm *TileManager) Get(x, y int) TileID {
-	l, c := ConvertToLocal(x, y)
+func (tm *TileManager) Get(tileX, tileY int) TileID {
+	l, c := LocalAndChunkPos(tileX, tileY)
 
-	chunk := tm.ChunkGet(c.X, c.Y)
+	chunk := tm.Chunk(c.X, c.Y)
 	if chunk == nil {
 		// log.Printf("WARNING: TileManager attempted to Get() on {%d, %d}", x, y)
 		return TileZero
 	}
+
 	return chunk.Tiles[l]
 }
 
-func (tm *TileManager) Set(x, y int, tile TileID) {
-	l, c := ConvertToLocal(x, y)
+func (tm *TileManager) Set(tileX, tileY int, tile TileID) {
+	l, c := LocalAndChunkPos(tileX, tileY)
 
-	chunk := tm.ChunkGet(c.X, c.Y)
+	chunk := tm.Chunk(c.X, c.Y)
 	if chunk == nil {
 		//	log.Printf("WARNING: TileManager attempted to Set() on {%d, %d}", x, y)
 		return
 	}
+
 	chunk.Tiles[l] = tile
 
-	// Without this, changes won't be actually applied
-	// TODO FIXME Check other instances of setting tiles to existing chunks.
-	tm.ChunkSet(c.X, c.Y, chunk)
 	tm.dirtyTextures.Add(ChunkPosition{c.X, c.Y})
 }
 
 func (tm *TileManager) Select(selection TileSelection) TileSelection {
 	upperLeft, size := selection.upperLeft, selection.size
 	result := []TileID{}
+
 	for y := upperLeft.Y; y > upperLeft.Y-size.Y; y-- {
 		for x := upperLeft.X; x < upperLeft.X+size.X; x++ {
 			result = append(result, tm.Get(x, y))
@@ -111,12 +112,12 @@ func (tm *TileManager) Paste(selection TileSelection) {
 	}
 }
 
-func (tm *TileManager) Fill(selection TileSelection, tile TileID) {
+func (tm *TileManager) Fill(selection TileSelection, tile TileID) TileSelection {
 	for i := range selection.tiles {
 		selection.tiles[i] = tile
 	}
 
-	tm.Paste(selection)
+	return selection
 }
 
 func (tm *TileManager) Refresh(g *Game) {
@@ -132,7 +133,6 @@ func (tm *TileManager) Update(g *Game) {
 }
 
 func (tm *TileManager) Draw(g *Game) {
-	renderedChunks = 0
 	x0, x1, y0, y1 := g.Graphics.VisibleRegion().AsFloats()
 
 	visibleX0 := int(math.Floor(x0 / float64(ChunkWidth*TileSize)))
@@ -143,18 +143,24 @@ func (tm *TileManager) Draw(g *Game) {
 
 	for x := visibleX0; x <= visibleX1; x++ {
 		for y := visibleY0; y <= visibleY1; y++ {
-			chunk := tm.ChunkGet(x, y)
+			chunk := tm.Chunk(x, y)
 			if chunk == nil {
 				continue
 			}
+
 			if tm.dirtyTextures.Contains(ChunkPosition{x, y}) {
 				tm.chunkTextures.Render(chunk, g)
 				tm.dirtyTextures.Remove(ChunkPosition{x, y})
-				renderedChunks++
 			}
+
 			texture := tm.chunkTextures[chunk.Pos]
 
-			g.Graphics.Draw(g.screen, texture, float64(x*ChunkWidth*TileSize), float64(y*ChunkWidth*TileSize))
+			g.Graphics.Draw(
+				g.screen,
+				texture,
+				float64(x*ChunkWidth*TileSize),
+				float64(y*ChunkWidth*TileSize),
+			)
 		}
 	}
 }

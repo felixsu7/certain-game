@@ -25,37 +25,27 @@ func NewGraphicsManager() GraphicsManager {
 	}
 }
 
-/*
-func (dm *DrawManager) DrawTo(dest *ebiten.Image) {
-	dm.renderDest = dest
-	newWindowWidth := float64(dest.Bounds().Dx())
-	newWindowHeight := float64(dest.Bounds().Dy())
-
-	dm.windowWidth, dm.windowHeight = newWindowWidth, newWindowHeight
-}
-*/
-
-func (gm *GraphicsManager) Draw(screen, image *ebiten.Image, x, y float64) {
+func (gm *GraphicsManager) Draw(screen, image *ebiten.Image, tileX, tileY float64) {
 	op := &ebiten.DrawImageOptions{}
 	op.GeoM.Scale(gm.CameraZoom, gm.CameraZoom)                            // size
 	op.GeoM.Translate(gm.WindowWidth/2, gm.WindowHeight/2)                 // center
 	op.GeoM.Translate(-gm.CameraX*gm.CameraZoom, gm.CameraY*gm.CameraZoom) // camera
-	op.GeoM.Translate(x*gm.CameraZoom, -y*gm.CameraZoom)                   // position
+	op.GeoM.Translate(tileX*gm.CameraZoom, -tileY*gm.CameraZoom)           // position
 
 	screen.DrawImage(image, op)
 }
 
-func (gm *GraphicsManager) DrawUncentered(screen, image *ebiten.Image, x, y float64) {
+func (gm *GraphicsManager) DrawUnanchored(screen, image *ebiten.Image, tileX, tileY float64) {
 	op := &ebiten.DrawImageOptions{}
 	op.GeoM.Scale(gm.CameraZoom, gm.CameraZoom)                            // size
 	op.GeoM.Translate(-gm.CameraX*gm.CameraZoom, gm.CameraY*gm.CameraZoom) // camera
-	op.GeoM.Translate(x*gm.CameraZoom, -y*gm.CameraZoom)                   // position
+	op.GeoM.Translate(tileX*gm.CameraZoom, -tileY*gm.CameraZoom)           // position
 
 	screen.DrawImage(image, op)
 }
 
-func (gm GraphicsManager) VisibleRegion() Matrix2D {
-	m := Matrix2D{
+func (gm *GraphicsManager) VisibleRegion() Matrix2x2 {
+	m := Matrix2x2{
 		X0: -(gm.WindowWidth/gm.CameraZoom/2 - gm.CameraX),
 		X1: (gm.WindowWidth/gm.CameraZoom/2 + gm.CameraX),
 		Y0: -(gm.WindowHeight/gm.CameraZoom/2 - gm.CameraY),
@@ -65,10 +55,10 @@ func (gm GraphicsManager) VisibleRegion() Matrix2D {
 	return m
 }
 
-func (gm *GraphicsManager) PositionCamera(x, y float64) {
+func (gm *GraphicsManager) PositionCamera(tileX, tileY float64) {
 	// TODO this is probably kinda ehhhhhhhhhhh (the right side of the expression is for players to be actually centered)
-	gm.CameraX = x*TileSize + (TileSize / 2)
-	gm.CameraY = y*TileSize - (TileSize / 2)
+	gm.CameraX = tileX * TileSize
+	gm.CameraY = tileY * TileSize
 }
 
 func (gm *GraphicsManager) Zoom(factor float64) {
@@ -81,10 +71,13 @@ func (gm *GraphicsManager) ZoomIn() {
 	if MinCameraZoom > gm.CameraZoom {
 		return
 	}
+
 	if gm.CameraZoom > 1.0 {
 		gm.CameraZoom = float64(int(gm.CameraZoom)) - 1.0
+
 		return
 	}
+
 	gm.CameraZoom /= 2
 }
 
@@ -92,13 +85,16 @@ func (gm *GraphicsManager) ZoomOut() {
 	if MaxCameraZoom < gm.CameraZoom {
 		return
 	}
+
 	if gm.CameraZoom > 0.5 && 1.0 > gm.CameraZoom {
 		gm.CameraZoom = 1.0
+
 		return
 	}
+
 	gm.CameraZoom += 1.0
 }
 
-func (gm *GraphicsManager) ScreenToWorld(x, y int) (float64, float64) {
-	return (((float64(x) - gm.WindowWidth/2) / gm.CameraZoom) + gm.CameraX) / 16, (-((float64(y) - gm.WindowHeight/2) / gm.CameraZoom) + gm.CameraY) / 16
+func (gm *GraphicsManager) ScreenToWorld(screenX, screenY int) (float64, float64) {
+	return (((float64(screenX) - gm.WindowWidth/2) / gm.CameraZoom) + gm.CameraX) / 16, (-((float64(screenY) - gm.WindowHeight/2) / gm.CameraZoom) + gm.CameraY) / 16
 }

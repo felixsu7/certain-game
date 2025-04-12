@@ -75,26 +75,32 @@ func (im *InputManager) Capture() {
 
 func (im *InputManager) Update(g *Game) {
 	newKeyBuffer := make(map[int]int)
+
 	for _, key := range im.pressedKeys {
 		control, exists := im.Keymappings[key]
 		if exists {
 			newKeyBuffer[control] = im.keyBuffer[control] + 1
 		}
 	}
+
 	im.keyBuffer = newKeyBuffer
 	im.pressedKeys = make([]ebiten.Key, 0)
+	im.executeBindings(g)
+}
 
-	// TODO: Perhaps there is a better to handle this.
-	for control, amount := range newKeyBuffer {
+func (im *InputManager) executeBindings(g *Game) {
+	for control, amount := range im.keyBuffer {
 		// If it was pressed for more than one frame, it is not just pressed anymore.
 		if amount != 1 {
 			continue
 		}
+
 		for _, binding := range im.JustPressedKeyBindings[control] {
 			binding(g)
 		}
 	}
-	for control := range newKeyBuffer {
+
+	for control := range im.keyBuffer {
 		for _, binding := range im.PressingKeyBindings[control] {
 			binding(g)
 		}
@@ -117,6 +123,7 @@ func (im *InputManager) BindPressingKey(control int, binding func(*Game)) {
 	if im.PressingKeyBindings[control] == nil {
 		im.PressingKeyBindings[control] = []func(*Game){}
 	}
+
 	im.PressingKeyBindings[control] = append(im.PressingKeyBindings[control], binding)
 }
 
@@ -143,6 +150,7 @@ func (im *InputManager) Controlling(control int) bool {
 	case ControlAnything:
 		return len(im.keyBuffer) != 0
 	}
+
 	return im.keyBuffer[control] != 0
 }
 

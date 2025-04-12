@@ -16,6 +16,7 @@ func (s Set[T]) Remove(e T) {
 
 func (s Set[T]) Contains(e T) bool {
 	_, ok := s[e]
+
 	return ok
 }
 
@@ -24,5 +25,6 @@ func (s Set[T]) Slice() []T {
 	for k := range s {
 		keys = append(keys, k)
 	}
+
 	return keys
 }

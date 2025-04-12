@@ -21,7 +21,7 @@ func RandomTile(x, y int, rm *RandomManager) TileID {
 
 	vint := ClampInt(int(v*6), 0, 6)
 
-	return TileIDSetMain + (TileID(vint) << TileIDTileShift)
+	return TileIDSetMain + (TileID(vint) << TileIDTileShift) //nolint:gosec
 }
 
 type RandomManager struct {
@@ -33,7 +33,7 @@ func NewRandomManager(seed uint64) RandomManager {
 	rm := RandomManager{
 		noise: fastnoise.New[float64](),
 	}
-	rm.noise.Seed = int(seed)
+	rm.noise.Seed = int(seed) //nolint:gosec
 	rm.noise.Octaves = 2
 	rm.noise.NoiseType(fastnoise.Perlin)
 
@@ -47,7 +47,7 @@ func NewRandomManager(seed uint64) RandomManager {
 }
 
 func (rm *RandomManager) IntRanged(l, h int) int {
-	return int((rm.Uint64())%uint64(h+1-l)) + l
+	return int((rm.Uint64())%uint64(h+1-l)) + l //nolint:gosec
 }
 
 func (rm *RandomManager) FloatRanged(l, h float64) float64 {
@@ -61,6 +61,7 @@ func SplitMix(state uint64) (uint64, uint64) {
 	z := state
 	z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9
 	z = (z ^ (z >> 27)) * 0x94d049bb133111eb
+
 	return z ^ (z >> 31), state
 }
 

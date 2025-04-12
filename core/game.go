@@ -42,7 +42,7 @@ func NewGame(assetsFS fs.FS) Game {
 		Save:     NewSaveManager(),
 		Debug:    NewDebugManager(),
 		World:    NewWorldManager(),
-		Random:   NewRandomManager(uint64(time.Now().UnixMilli())),
+		Random:   NewRandomManager(uint64(time.Now().UnixMilli())), //nolint:gosec
 		Sprite:   NewSpriteManager(),
 		scenes:   make(map[string]Scene),
 	}
@@ -63,14 +63,6 @@ func (g *Game) Init() error {
 		op := &ebiten.DrawImageOptions{}
 		op.GeoM.Scale(0.25, 0.25)
 		img.DrawImage(g.Sprite.Tile(261), op)
-
-		// vector.DrawFilledCircle(img, float32(x), float32(y), 5, color.White, true)
-		/*
-			for _, aabb := range PublicSolidTiles {
-				g.Graphics.Draw(i, img, aabb.Center.X*16, aabb.Center.Y*16)
-			}
-			g.Debug.Expose("publicSolidTileAABBs", PublicSolidTiles)
-		*/
 	})
 	g.SwitchScene("main")
 
@@ -85,6 +77,7 @@ func (g *Game) Update() error {
 
 	g.currentScene.Update(g, g.Delta)
 	g.Debug.Update(g, g.Delta)
+
 	if g.Time.framesPassed%DefaultTPS == 0 {
 		g.Debug.FlushLogs()
 	}
@@ -102,10 +95,10 @@ func (g *Game) Draw(screen *ebiten.Image) {
 	g.Debug.Draw(g, screen)
 }
 
-func (g *Game) Layout(outsideWidth, outsideHeight int) (screenWidth, screenHeight int) {
+func (g *Game) Layout(outsideWidth, outsideHeight int) (int, int) {
 	ratio := float64(outsideWidth) / float64(outsideHeight)
+
 	return int(LayoutHeight * ratio), LayoutHeight
-	// return outsideWidth, outsideHeight
 }
 
 type Scene interface {
@@ -120,6 +113,7 @@ func (g *Game) AddScene(scene Scene, name string) {
 	if err := scene.Init(g); err != nil {
 		g.Debug.Error("Scenes", "Error initing scene %s: %#v", name, err)
 	}
+
 	g.scenes[name] = scene
 }
 
@@ -127,13 +121,16 @@ func (g *Game) SwitchScene(name string) {
 	newScene, exists := g.scenes[name]
 	if !exists {
 		g.Debug.Error("Scenes", "scene %s not found!", name)
+
 		return
 	}
+
 	if g.currentScene != nil {
 		if err := g.currentScene.Unload(g); err != nil {
 			g.Debug.Error("Scenes", "Error unloading current scene: %#v", err)
 		}
 	}
+
 	g.currentScene = newScene
 	if err := g.currentScene.Load(g); err != nil {
 		g.Debug.Error("Scenes", "Error loading scene %s: %#v", name, err)

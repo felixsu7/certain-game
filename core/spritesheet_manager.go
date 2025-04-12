@@ -27,6 +27,7 @@ func (s Spritesheet) Sprite(x, y int) *ebiten.Image {
 	xOffset := s.spriteWidth * x
 	yOffset := s.spriteHeight * y
 	x0, y0, x1, y1 := s.xOffset+xOffset, s.yOffset+yOffset, s.spriteWidth+s.xOffset+xOffset, s.spriteHeight+s.yOffset+yOffset
+
 	return s.source.SubImage(image.Rect(x0, y0, x1, y1)).(*ebiten.Image)
 }
 
@@ -51,20 +52,28 @@ func (sm *SpriteManager) Spritesheet(id SpritesheetID) *Spritesheet {
 	if !ok {
 		Logger.Fatal("SpriteManager", "spritesheet %X does not exist!", id)
 	}
+
 	return spritesheet
 }
 
-func (sm *SpriteManager) LoadSimpleSpritesheet(am *AssetManager, name string, id SpritesheetID, spriteSize int) *Spritesheet {
+func (sm *SpriteManager) LoadSimpleSpritesheet(
+	am *AssetManager,
+	name string,
+	id SpritesheetID,
+	spriteSize int,
+) *Spritesheet {
 	source := am.Image(name)
 	if source == nil {
 		Logger.Fatal("SpriteManager", "image %s does not exist!", name)
 	}
+
 	spritesheet := &Spritesheet{
 		source:       source,
 		spriteWidth:  spriteSize,
 		spriteHeight: spriteSize,
 	}
 	sm.SetSpritesheet(id, spritesheet)
+
 	return sm.Spritesheet(id)
 }
 
@@ -77,6 +86,7 @@ func (sm *SpriteManager) Tile(kind TileID) *ebiten.Image {
 	if !ok {
 		Logger.Fatal("SpriteManager", "tile kind %X doesn't have a sprite!", kind)
 	}
+
 	return sprite
 }
 

@@ -18,41 +18,46 @@ const (
 
 // BehaviorFuncs
 
-func DefaultPlayerBehaviorFunc(e *core.Entity, uc *core.Game) {
+func DefaultPlayerBehaviorFunc(e *core.Entity, g *core.Game) {
 	if e.State.Walking != 0 {
 		e.State.Walking += 0.4 * e.Speed
 	}
 }
 
-func BasicNPCBehavior(e *core.Entity, uc *core.Game) {
+func BasicNPCBehavior(e *core.Entity, g *core.Game) {
 	if e.State.StartMoving <= 0.0 && e.State.StopMoving <= 0.0 {
 		e.State.StartMoving = float64(core.DefaultPRNG.IntRanged(0, 100)) / 10
 		e.State.StopMoving = float64(core.DefaultPRNG.IntRanged(0, 50)) / 10
 		e.State.GeneralDirection = core.RandomGeneralDirection()
+
 		return
 	}
+
 	if e.State.StopMoving > 0.0 {
-		e.State.StopMoving -= uc.Delta * e.Speed
+		e.State.StopMoving -= g.Delta * e.Speed
 		e.Walk(e.State.GeneralDirection)
 
 		if e.State.Walking != 0 {
 			e.State.Walking += 1.25 * e.Speed
 		}
+
 		return
 	}
+
 	if e.State.StartMoving > 0.0 {
-		e.State.StartMoving -= uc.Delta
+		e.State.StartMoving -= g.Delta
 		e.State.Walking = 0
 	}
 }
 
 // SpriteFuncs
 
-func DefaultPlayerSpriteFunc(e *core.Entity, dc *core.Game) *core.EntityDrawDescriber {
+func DefaultHumanSpriteFunc(e *core.Entity, g *core.Game) *core.EntityDrawDescriber {
 	// TODO FIXME do better
 	walking := int(e.State.Walking)
-	kind := (int(e.Kind&core.EntityKindMinorMask) >> core.EntityKindMinorShift) - 1
-	spritesheet := dc.Sprite.Spritesheet(core.SpritesheetHuman)
+	kind := (int(e.Kind&core.EntityKindMinorMask) >> core.EntityKindMinorShift) - 1 //nolint:gosec
+	spritesheet := g.Sprite.Spritesheet(core.SpritesheetHuman)
+
 	if walking != 0 {
 		if walking%30 > 15 {
 			walking = -1
@@ -62,7 +67,9 @@ func DefaultPlayerSpriteFunc(e *core.Entity, dc *core.Game) *core.EntityDrawDesc
 	}
 
 	walking += 1 + (kind * 3)
+
 	direction := 0
+
 	switch e.State.GeneralDirection {
 	// TODO: make flexible variant
 	case core.GeneralDirectionLeft:
@@ -73,7 +80,10 @@ func DefaultPlayerSpriteFunc(e *core.Entity, dc *core.Game) *core.EntityDrawDesc
 		direction = 0
 	case core.GeneralDirectionUp:
 		direction = 3
+	case core.GeneralDirectionNone:
+		direction = 0
 	}
+
 	return &core.EntityDrawDescriber{
 		Source: spritesheet.Sprite(walking, direction),
 		PosX:   e.Pos.X,
@@ -81,42 +91,9 @@ func DefaultPlayerSpriteFunc(e *core.Entity, dc *core.Game) *core.EntityDrawDesc
 	}
 }
 
-func DefaultNPCSpriteFunc(e *core.Entity, dc *core.Game) *core.EntityDrawDescriber {
-	// TODO FIXME do better
-	walking := int(e.State.Walking)
-	kind := (int(e.Kind&core.EntityKindMinorMask) >> core.EntityKindMinorShift) - 1
-	spritesheet := dc.Sprite.Spritesheet(core.SpritesheetHuman)
-	if walking != 0 {
-		if walking%30 > 15 {
-			walking = -1
-		} else {
-			walking = 1
-		}
-	}
-
-	walking += 1 + (kind * 3)
-	direction := 0
-	switch e.State.GeneralDirection {
-	// TODO: make flexible variant
-	case core.GeneralDirectionLeft:
-		direction = 1
-	case core.GeneralDirectionRight:
-		direction = 2
-	case core.GeneralDirectionDown:
-		direction = 0
-	case core.GeneralDirectionUp:
-		direction = 3
-	}
-	return &core.EntityDrawDescriber{
-		Source: spritesheet.Sprite(walking, direction),
-		PosX:   e.Pos.X + 0.5,
-		PosY:   e.Pos.Y - 0.5,
-	}
-}
-
 // BoundingBoxFuncs
 
-func HumanBoundingBoxFunc(e *core.Entity, uc *core.Game) core.AABB {
+func HumanBoundingBoxFunc(e *core.Entity, g *core.Game) core.AABB {
 	return core.AABB{
 		Center: core.Vector2D{
 			// TODO FIXME this was suppposed to be centered already...
@@ -128,7 +105,7 @@ func HumanBoundingBoxFunc(e *core.Entity, uc *core.Game) core.AABB {
 	}
 }
 
-// Helpers
+// Helpers.
 func HelperMakeNPCEntity(kind core.EntityKind, pos core.Vector2D) core.Entity {
 	return core.Entity{
 		Pos:   pos,

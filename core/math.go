@@ -13,6 +13,7 @@ func MaxInt(a, b int) int {
 	if a > b {
 		return a
 	}
+
 	return b
 }
 
@@ -20,6 +21,7 @@ func MaxFloat(a, b float64) float64 {
 	if a > b {
 		return a
 	}
+
 	return b
 }
 
@@ -27,9 +29,11 @@ func ClampInt(v, l, h int) int {
 	if l > v {
 		return l
 	}
+
 	if v > h {
 		return h
 	}
+
 	return v
 }
 
@@ -37,6 +41,7 @@ func AbsInt(v int) int {
 	if 0 > v {
 		return -v
 	}
+
 	return v
 }
 
@@ -44,9 +49,11 @@ func ClampFloat(v, l, h float64) float64 {
 	if l > v {
 		return l
 	}
+
 	if v > h {
 		return h
 	}
+
 	return v
 }
 
@@ -54,6 +61,7 @@ func AbsFloat(v float64) float64 {
 	if 0 > v {
 		return -v
 	}
+
 	return v
 }
 
@@ -61,6 +69,7 @@ func SignFloat(v float64) float64 {
 	if v > 0 {
 		return 1.0
 	}
+
 	return -1.0
 }
 
@@ -68,9 +77,11 @@ func DecayToZero(v, d float64) float64 {
 	if v > 0 {
 		return ClampFloat(v-d, 0, v)
 	}
+
 	if v < 0 {
 		return ClampFloat(v+d, v, 0)
 	}
+
 	return 0.0
 }
 
@@ -78,9 +89,11 @@ func BiCeil(v float64) float64 {
 	if v > TOLERANCE {
 		return math.Ceil(v)
 	}
+
 	if v < -TOLERANCE {
 		return math.Floor(v)
 	}
+
 	return 0
 }
 
@@ -88,9 +101,11 @@ func BiFloor(v float64) float64 {
 	if v > TOLERANCE {
 		return math.Floor(v)
 	}
+
 	if v < -TOLERANCE {
 		return math.Ceil(v)
 	}
+
 	return 0
 }
 
@@ -131,8 +146,8 @@ func (va Vector2D) Scale(s float64) Vector2D {
 	}
 }
 
-func (va Vector2D) Dot() float64 {
-	return va.X*va.X + va.Y*va.Y
+func (va Vector2D) Dot(vb Vector2D) float64 {
+	return va.X*vb.X + va.Y*vb.Y
 }
 
 func (va Vector2D) Length() float64 {
@@ -144,18 +159,19 @@ func (va Vector2D) Normalize() Vector2D {
 	if length != 0 {
 		return Vector2D{va.X / length, va.Y / length}
 	}
+
 	return Vector2D{}
 }
 
-type Matrix2D struct {
+type Matrix2x2 struct {
 	X0 float64
 	X1 float64
 	Y0 float64
 	Y1 float64
 }
 
-func NewMatrix2D(x0, x1, y0, y1 float64) Matrix2D {
-	return Matrix2D{
+func NewMatrix2D(x0, x1, y0, y1 float64) Matrix2x2 {
+	return Matrix2x2{
 		X0: x0,
 		X1: x1,
 		Y0: y0,
@@ -163,8 +179,8 @@ func NewMatrix2D(x0, x1, y0, y1 float64) Matrix2D {
 	}
 }
 
-func NewMatrix2DFromInts(x0, x1, y0, y1 int) Matrix2D {
-	return Matrix2D{
+func NewMatrix2DFromInts(x0, x1, y0, y1 int) Matrix2x2 {
+	return Matrix2x2{
 		X0: float64(x0),
 		X1: float64(x1),
 		Y0: float64(y0),
@@ -172,10 +188,10 @@ func NewMatrix2DFromInts(x0, x1, y0, y1 int) Matrix2D {
 	}
 }
 
-func (m Matrix2D) AsInts() (x0, x1, y0, y1 int) {
+func (m Matrix2x2) AsInts() (int, int, int, int) {
 	return int(m.X0), int(m.X1), int(m.Y0), int(m.Y1)
 }
 
-func (m Matrix2D) AsFloats() (x0, x1, y0, y1 float64) {
+func (m Matrix2x2) AsFloats() (float64, float64, float64, float64) {
 	return m.X0, m.X1, m.Y0, m.Y1
 }

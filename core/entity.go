@@ -56,25 +56,26 @@ func NewEntity(x, y float64, spritesheet *Spritesheet) Entity {
 }
 */
 
-func (e *Entity) ShouldDraw(r *Matrix2D) bool {
+func (e *Entity) ShouldDraw(visibleRegion *Matrix2x2) bool {
 	// TODO FIXME for now...
 	return true
 }
 
-func (e *Entity) Move(x, y float64) {
-	e.Pos.X += x
-	e.Pos.Y += y
+func (e *Entity) Move(dx, dy float64) {
+	e.Pos.X += dx
+	e.Pos.Y += dy
 }
 
-func (e *Entity) Push(x, y float64) {
-	e.Vel.X += x
-	e.Vel.Y += y
+func (e *Entity) Push(dx, dy float64) {
+	e.Vel.X += dx
+	e.Vel.Y += dy
 }
 
 func (e *Entity) Walk(direction GeneralDirection) {
 	if e.State.Walking == 0 {
 		e.State.Walking = 1
 	}
+
 	switch direction {
 	// TODO FIXME dont use input mapping values
 	case GeneralDirectionLeft:
@@ -85,6 +86,8 @@ func (e *Entity) Walk(direction GeneralDirection) {
 		e.Push(0, -e.Speed)
 	case GeneralDirectionUp:
 		e.Push(0, e.Speed)
+	case GeneralDirectionNone:
+		e.Push(0, 0)
 	}
 
 	e.State.GeneralDirection = direction

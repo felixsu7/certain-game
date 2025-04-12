@@ -28,7 +28,12 @@ func NewEntityManager() EntityManager {
 	}
 }
 
-func (em *EntityManager) SetEntityKindFuncs(kind EntityKind, bf BehaviorFunc, sf SpriteFunc, bbf BoundingBoxFunc) {
+func (em *EntityManager) SetEntityKindFuncs(
+	kind EntityKind,
+	bf BehaviorFunc,
+	sf SpriteFunc,
+	bbf BoundingBoxFunc,
+) {
 	kind = (kind & EntityKindMajorMask) >> EntityKindMajorShift
 	em.behaviorFuncs[kind] = bf
 	em.spriteFuncs[kind] = sf
@@ -38,10 +43,13 @@ func (em *EntityManager) SetEntityKindFuncs(kind EntityKind, bf BehaviorFunc, sf
 func (em *EntityManager) BoundingBox(e *Entity, uc *Game) AABB {
 	kind := (e.Kind & EntityKindMajorMask) >> EntityKindMajorShift
 	aabb, ok := em.boundingBoxFuncs[kind]
+
 	if !ok {
 		Logger.Info("EntityManager", "entity kind %X doesn't have an AABB func!", kind)
+
 		return AABB{}
 	}
+
 	return aabb(e, uc)
 }
 
@@ -56,16 +64,24 @@ func (em *EntityManager) Add(e *Entity) EntityID {
 	if _, exists := em.Storage[EntityID(em.counter)]; exists {
 		Logger.Fatal("EntityManager", "this should not happen!")
 	}
+
 	e.Id = EntityID(em.counter)
 	em.Storage[EntityID(em.counter)] = e
 	em.counter++
+
 	return EntityID(em.counter - 1)
 }
 
 func (em *EntityManager) Set(e *Entity, id EntityID) {
 	if _, ok := em.Storage[id]; ok {
-		Logger.Fatal("EntityManager", "attempted to set id %X into an existing entity! (%#v)", id, e)
+		Logger.Fatal(
+			"EntityManager",
+			"attempted to set id %X into an existing entity! (%#v)",
+			id,
+			e,
+		)
 	}
+
 	e.Id = id
 	em.Storage[id] = e
 }
@@ -83,29 +99,40 @@ func (em *EntityManager) Get(id EntityID) *Entity {
 func (em *EntityManager) Remove(id EntityID) bool {
 	if _, ok := em.Storage[id]; !ok {
 		Logger.Warn("EntityManager", "attempted to remove an non-existing entity! (%X)", id)
+
 		return false
 	}
+
 	em.Storage[id].Id = EntityUnknown
 	delete(em.Storage, id)
+
 	return true
 }
 
-func (em *EntityManager) Update(uc *Game) {
+func (em *EntityManager) Update(g *Game) {
 	for _, e := range em.Storage {
 		// TODO FIXME default behavior flag check?
 		// TODO add the go keyword for environments that isnt single-threaded
-		uc.World.Physics.UpdateEntity(e, uc)
-		em.Behavior(e, uc)
+		g.World.Physics.UpdateEntity(e, g)
+		em.Behavior(e, g)
 	}
 }
 
-func (em EntityManager) DrawEntity(e *Entity, g *Game) {
+func (em *EntityManager) DrawEntity(e *Entity, g *Game) {
 	kind := (e.Kind & EntityKindMajorMask) >> EntityKindMajorShift
 	sprite, ok := em.spriteFuncs[kind]
+
 	if !ok {
-		Logger.Warn("EntityManager", "entity major kind (%X from %X) doesn't have a sprite func!", kind, e.Kind)
+		Logger.Warn(
+			"EntityManager",
+			"entity major kind (%X from %X) doesn't have a sprite func!",
+			kind,
+			e.Kind,
+		)
+
 		return
 	}
+
 	describe := sprite(e, g)
 	// TODO FIXME uhhhhhhh
 	g.Graphics.Draw(g.screen, describe.Source, describe.PosX*TileSize, describe.PosY*TileSize)
@@ -123,7 +150,7 @@ func (em *EntityManager) Draw(g *Game) {
 	}
 }
 
-// EntityDrawDescriber Describes how an entity should be drawn, might turned into a generic struct
+// EntityDrawDescriber Describes how an entity should be drawn, might turned into a generic struct.
 type EntityDrawDescriber struct {
 	Source *ebiten.Image
 	PosX   float64

@@ -23,6 +23,7 @@ func main() {
 	if err := g.Init(); err != nil {
 		log.Fatal(err)
 	}
+
 	if err := ebiten.RunGame(&g); err != nil {
 		log.Fatal(err)
 	}

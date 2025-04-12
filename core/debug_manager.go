@@ -76,7 +76,9 @@ func (dm *DebugManager) AddDefaultGizmos() {
 		if i == nil {
 			return
 		}
+
 		strings := []string{}
+
 		for name, data := range dm.ExposedVariables {
 			if dm.enabledExposedVariables.Contains(name) {
 				strings = append(strings, fmt.Sprintf("%s: %s", name, data))
@@ -108,6 +110,7 @@ func (dm *DebugManager) Update(g *Game, dt float64) {
 	if !dm.GloballyEnabled {
 		return
 	}
+
 	for gizmo := range dm.EnabledGizmos {
 		if dm.EnabledGizmos.Contains(gizmo) {
 			dm.Gizmos[gizmo](g, nil)
@@ -119,6 +122,7 @@ func (dm *DebugManager) Draw(g *Game, screen *ebiten.Image) {
 	if !dm.GloballyEnabled {
 		return
 	}
+
 	for gizmo := range dm.EnabledGizmos {
 		if dm.EnabledGizmos.Contains(gizmo) {
 			dm.Gizmos[gizmo](g, screen)
@@ -126,16 +130,19 @@ func (dm *DebugManager) Draw(g *Game, screen *ebiten.Image) {
 	}
 }
 
-func InterpretLogData(data ...any) (area string, message string) {
+func InterpretLogData(data ...any) (string, string) {
 	if len(data) == 0 {
-		return "Unspecified", "Unspecified"
+		return "Unspecified Area", "Unspecified Message"
 	}
+
 	if len(data) == 1 {
-		return "Unspecified", fmt.Sprint(data[0])
+		return "Unspecified Area", fmt.Sprint(data[0])
 	}
+
 	if len(data) == 2 {
 		return fmt.Sprint(data[0]), fmt.Sprint(data[1])
 	}
+
 	return fmt.Sprint(data[0]), fmt.Sprintf(fmt.Sprint(data[1]), data[2:]...)
 }
 
@@ -143,10 +150,18 @@ func (dm *DebugManager) FlushLogs() {
 	if dm.GloballyEnabled {
 		for _, log := range dm.logs {
 			area, message := InterpretLogData(log.Data...)
-			line := fmt.Sprintf(LogFormatString, SeverityStrings[log.Severity], time.UnixMilli(int64(log.Time)).Format(ISO8601), area, message)
-			println(line)
+			line := fmt.Sprintf(
+				LogFormatString,
+				SeverityStrings[log.Severity],
+				time.UnixMilli(int64(log.Time)).Format(ISO8601),
+				area,
+				message,
+			)
+			// For now, this is fine.
+			println(line) //nolint:forbidigo
 		}
 	}
+
 	dm.logs = make([]Log, 0, 1000)
 }
 
@@ -154,6 +169,7 @@ func (dm *DebugManager) Log(severity Severity, data ...any) {
 	if !dm.enableLogging {
 		return
 	}
+
 	if dm.SeverityFilter > severity {
 		return
 	}

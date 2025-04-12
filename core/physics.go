@@ -37,18 +37,21 @@ type SweepInfo struct {
 
 func (b AABB) IntersectVector2D(p Vector2D) HitInfo {
 	dx := p.X - b.Center.X
+
 	px := b.Radius.X - AbsFloat(dx)
 	if px <= 0 {
 		return HitInfo{HasHit: false}
 	}
 
 	dy := p.Y - b.Center.Y
+
 	py := b.Radius.Y - AbsFloat(dy)
 	if py <= 0 {
 		return HitInfo{HasHit: false}
 	}
 
 	hit := HitInfo{HasHit: true, Collider: Collider(b)}
+
 	if px < py {
 		sx := SignFloat(dx)
 		hit.Delta.X = px * sx
@@ -81,12 +84,15 @@ func (a AABB) IntersectSegment(b Vector2D, delta Vector2D, paddingX, paddingY fl
 	if math.IsNaN(nearTimeX) {
 		nearTimeX = math.Inf(+1)
 	}
+
 	if math.IsNaN(nearTimeY) {
 		nearTimeY = math.Inf(+1)
 	}
+
 	if math.IsNaN(farTimeX) {
 		farTimeX = math.Inf(-1)
 	}
+
 	if math.IsNaN(farTimeY) {
 		farTimeY = math.Inf(-1)
 	}
@@ -116,23 +122,27 @@ func (a AABB) IntersectSegment(b Vector2D, delta Vector2D, paddingX, paddingY fl
 	hit.Delta.Y = (1.0 - hit.Time) * -delta.Y
 	hit.Pos.X = b.X + delta.X*hit.Time
 	hit.Pos.Y = b.Y + delta.Y*hit.Time
+
 	return hit
 }
 
 func (a AABB) IntersectAABB(b AABB) HitInfo {
 	dx := b.Center.X - a.Center.X
+
 	px := (b.Radius.X + a.Radius.X) - AbsFloat(dx)
 	if px <= 0 {
 		return HitInfo{HasHit: false}
 	}
 
 	dy := b.Center.Y - a.Center.Y
+
 	py := (b.Radius.Y + a.Radius.Y) - AbsFloat(dy)
 	if py <= 0 {
 		return HitInfo{HasHit: false}
 	}
 
 	hit := HitInfo{HasHit: true, Collider: Collider(a)}
+
 	if px < py {
 		sx := SignFloat(dx)
 		hit.Delta.X = px * sx
@@ -156,12 +166,14 @@ func (a AABB) SweepAABB(b AABB, delta Vector2D) SweepInfo {
 		sweep.Pos.X = b.Center.X
 		sweep.Pos.Y = b.Center.Y
 		sweep.Hit = a.IntersectAABB(b)
+
 		if sweep.Hit.HasHit {
 			sweep.Time = 0
 			sweep.Hit.Time = 0
 		} else {
 			sweep.Time = 1
 		}
+
 		return sweep
 	}
 
@@ -208,6 +220,7 @@ func SpecialNormalize(v Vector2D) (Vector2D, float64) {
 	length := v.X*v.X + v.Y*v.Y
 	if length > 0 {
 		length = math.Sqrt(length)
+
 		return Vector2D{X: v.X / length, Y: v.Y / length}, length
 	} else {
 		return Vector2D{X: 1, Y: 1}, length

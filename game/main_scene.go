@@ -251,18 +251,6 @@ func (ms *MainScene) bindPressingKeys(g *core.Game) {
 }
 
 func (ms *MainScene) bindJustPressedKeys(g *core.Game) {
-	/*
-		g.Input.BindJustPressedKey(core.ControlButtonB, func(*core.Game) {
-			player := g.World.Entities.Storage[core.EntityID(ms.playerID)]
-
-			player.Speed -= 1
-		})
-		g.Input.BindJustPressedKey(core.ControlButtonC, func(*core.Game) {
-			player := g.World.Entities.Storage[core.EntityID(ms.playerID)]
-
-			player.Speed += 1
-		})
-	*/
 	g.Input.BindJustPressedKey(core.ControlButtonB, func(*core.Game) {
 		ms.tilePaintSelector--
 		ms.tilePaintSelector = core.TileID( //nolint:gosec
@@ -290,29 +278,6 @@ func (ms *MainScene) bindJustPressedKeys(g *core.Game) {
 		} else {
 			ms.cameraLock = true
 		}
-	})
-
-	g.Input.BindJustPressedKey(core.ControlDebug, func(*core.Game) {
-		g.World.Tiles.Refresh(g)
-		// core.PublicSolidTiles = make(map[core.IntPosition]core.AABB)
-		/* TODO Convert to g.Debug.Expose
-		player := g.World.Entities.Storage[ms.playerID]
-
-		// TODO move this into DebugManager
-		fmt.Println("START DUMP")
-		fmt.Println("Visible Region")
-		fmt.Println(g.Graphics.VisibleRegion())
-		fmt.Println("Window Size")
-		fmt.Println(g.Graphics.WindowWidth, g.Graphics.WindowHeight)
-		fmt.Println("Camera Coords")
-		fmt.Println(g.Graphics.CameraX, g.Graphics.CameraY)
-		fmt.Println("Camera Zoom")
-		fmt.Println(g.Graphics.CameraZoom)
-		fmt.Println("Standing on")
-		fmt.Println(g.World.Tiles.Get(int(player.Pos.X), int(player.Pos.Y)))
-		fmt.Println("Player coordinates")
-		fmt.Println(player.Pos.X, player.Pos.Y)
-		*/
 	})
 
 	g.Input.BindJustPressedKey(core.ControlButtonE, func(*core.Game) {

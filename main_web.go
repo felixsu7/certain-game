@@ -6,8 +6,8 @@ import (
 	"embed"
 	"log"
 
-	"github.com/felixsu7/a-certain-roguelike-game/core"
-	"github.com/felixsu7/a-certain-roguelike-game/game"
+	"github.com/felixsu7/certain-game/core"
+	"github.com/felixsu7/certain-game/game"
 	"github.com/hajimehoshi/ebiten/v2"
 )
 

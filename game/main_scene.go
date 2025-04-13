@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"math"
 
-	"github.com/felixsu7/a-certain-roguelike-game/core"
+	"github.com/felixsu7/certain-game/core"
 	"github.com/hajimehoshi/ebiten/v2"
 )
 

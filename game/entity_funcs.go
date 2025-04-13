@@ -1,6 +1,6 @@
 package game
 
-import "github.com/felixsu7/a-certain-roguelike-game/core"
+import "github.com/felixsu7/certain-game/core"
 
 const (
 	EntityKindPlayer     core.EntityKind = 0x01_00

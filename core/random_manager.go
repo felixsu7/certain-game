@@ -3,7 +3,7 @@ package core
 import (
 	"time"
 
-	"github.com/felixsu7/a-certain-roguelike-game/core/fastnoise"
+	"github.com/felixsu7/certain-game/core/fastnoise"
 )
 
 const (

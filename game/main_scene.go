@@ -140,18 +140,19 @@ func (ms *MainScene) InitGizmos(g *core.Game) {
 			return
 		}
 
-		if !ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft) {
-			return
+		for _, cursor := range g.Input.Cursors {
+			if !cursor.IsTouch && !ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft) {
+			continue
 		}
 
-		cursorX, cursorY := ebiten.CursorPosition()
-		g.Debug.Expose("Cursor Position", cursorX, cursorY)
+		g.Debug.Expose("Cursor Position", cursor.Pos.X, cursor.Pos.Y)
 
-		fx, fy := g.Graphics.ScreenToWorld(cursorX, cursorY)
+		fx, fy := g.Graphics.ScreenToWorld(cursor.Pos.X, cursor.Pos.Y)
 		x, y := int(math.Floor(fx)), int(math.Ceil(fy))
 
 		g.Debug.Expose("Cursor Position as Tile", x, y)
 		g.World.Tiles.Set(x, y, ms.tilePaintSelector)
+		}
 	})
 	g.Debug.EnabledGizmos.Add("pointerTest")
 	// g.Debug.ToggleGizmo("pointPlayerPos", true)

@@ -2,3 +2,5 @@
 tmp
 *.prof
 .tmp
+mobile/android/certaingame/*
+!mobile/android/certaingame/build.gradle

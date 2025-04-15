@@ -6,7 +6,14 @@ import (
 	"strings"
 
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/inpututil"
+)
+
+const (
+	MouseButtonLeftKey       Key = 1025
+	MouseButtonMiddleKey     Key = 1026
+	MouseButtonRightKey      Key = 1027
+	MouseButtonScrollUpKey   Key = 1028
+	MouseButtonScrollDownKey Key = 1029
 )
 
 const (
@@ -37,12 +44,14 @@ type Cursor struct {
 	TouchID ebiten.TouchID
 }
 
+type Key int
+
 type InputManager struct {
 	keyBuffer              map[int]int
-	Keymappings            map[ebiten.Key]int
+	Keymappings            map[Key]int
 	PressingKeyBindings    map[int][]func(*Game)
 	JustPressedKeyBindings map[int][]func(*Game)
-	pressedKeys            []ebiten.Key
+	pressedKeys            []Key
 	UsingTouch             bool
 	UsingMouse             bool
 	Cursors                []Cursor
@@ -51,10 +60,10 @@ type InputManager struct {
 func NewInputManager() InputManager {
 	im := InputManager{
 		keyBuffer:              make(map[int]int),
-		Keymappings:            make(map[ebiten.Key]int),
+		Keymappings:            make(map[Key]int),
 		PressingKeyBindings:    make(map[int][]func(*Game)),
 		JustPressedKeyBindings: make(map[int][]func(*Game)),
-		pressedKeys:            make([]ebiten.Key, 0),
+		pressedKeys:            make([]Key, 0),
 		Cursors:                make([]Cursor, 0, 1),
 	}
 
@@ -73,7 +82,7 @@ func NewInputManager() InputManager {
 }
 
 func (im *InputManager) SetKeymap(key ebiten.Key, control int) {
-	im.Keymappings[key] = control
+	im.Keymappings[Key(key)] = control
 }
 
 func (im *InputManager) SetupDefaultKeymappings() {
@@ -97,7 +106,28 @@ func (im *InputManager) SetupDefaultKeymappings() {
 // FIXME hacky fix to capture pressed keys that wasnt detected in InputManager.Update
 // Still doesn't work that well though.
 func (im *InputManager) Capture() {
-	im.pressedKeys = inpututil.AppendPressedKeys(im.pressedKeys)
+	for key := range im.Keymappings {
+		if ebiten.IsKeyPressed(ebiten.Key(key)) {
+			im.pressedKeys = append(im.pressedKeys, key)
+		}
+	}
+	if ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft) {
+		im.pressedKeys = append(im.pressedKeys, MouseButtonLeftKey)
+	}
+	if ebiten.IsMouseButtonPressed(ebiten.MouseButtonMiddle) {
+		im.pressedKeys = append(im.pressedKeys, MouseButtonMiddleKey)
+	}
+	if ebiten.IsMouseButtonPressed(ebiten.MouseButtonRight) {
+		im.pressedKeys = append(im.pressedKeys, MouseButtonRightKey)
+	}
+	if _, y := ebiten.Wheel(); y != 0 {
+		if y < 0 {
+			im.pressedKeys = append(im.pressedKeys, MouseButtonScrollDownKey)
+		}
+		if y > 0 {
+			im.pressedKeys = append(im.pressedKeys, MouseButtonScrollUpKey)
+		}
+	}
 	newCursors := make([]Cursor, 0, 1)
 	if im.UsingMouse {
 		mouseX, mouseY := ebiten.CursorPosition()
@@ -125,14 +155,17 @@ func (im *InputManager) Update(g *Game) {
 	newKeyBuffer := make(map[int]int)
 
 	for _, key := range im.pressedKeys {
-		control, exists := im.Keymappings[key]
+		control, exists := im.Keymappings[Key(key)]
 		if exists {
 			newKeyBuffer[control] = im.keyBuffer[control] + 1
+		}
+		if key > 1024 {
+			newKeyBuffer[int(key)] = im.keyBuffer[int(key)] + 1
 		}
 	}
 
 	im.keyBuffer = newKeyBuffer
-	im.pressedKeys = make([]ebiten.Key, 0)
+	im.pressedKeys = make([]Key, 0)
 	im.executeBindings(g)
 }
 

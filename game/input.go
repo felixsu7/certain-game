@@ -20,7 +20,7 @@ func (ms *MainScene) bindPressingKeys(g *core.Game) {
 		player := g.World.Entities.Storage[ms.playerID]
 
 		kind := EntityKindNPC + (core.EntityKind(core.DefaultPRNG.IntRanged(1, 4) << core.EntityKindMinorShift)) //nolint:gosec
-		for i := 0; i < 10; i++ {
+		for range 10 {
 			npc := HelperMakeNPCEntity(
 				kind,
 				core.Vector2D{
@@ -66,7 +66,7 @@ func (ms *MainScene) bindJustPressedKeys(g *core.Game) {
 			core.ClampInt(
 				int(ms.tilePaintSelector),
 				int(core.TileIDSetMain),
-				int(core.TileIDSetMain)+registeredTiles-1,
+				int(core.TileIDSetMain)+len(ms.registeredTiles),
 			),
 		)
 	})
@@ -76,7 +76,7 @@ func (ms *MainScene) bindJustPressedKeys(g *core.Game) {
 			core.ClampInt(
 				int(ms.tilePaintSelector),
 				int(core.TileIDSetMain),
-				int(core.TileIDSetMain)+registeredTiles-1,
+				int(core.TileIDSetMain)+len(ms.registeredTiles),
 			),
 		)
 	})

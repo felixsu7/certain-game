@@ -5,7 +5,15 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 )
 
-func initResources(g *core.Game) {
+const (
+	TestHumanSpritesheetName = "human0"
+	TestTilesSpritesheetName = "tile_set0"
+
+	SpritesheetTiles core.SpritesheetID = 0x1_001
+	SpritesheetHuman core.SpritesheetID = 0x2_001
+)
+
+func (ms *MainScene) initResources(g *core.Game) {
 	g.Sprite.LoadSimpleSpritesheet(
 		&g.Assets,
 		TestTilesSpritesheetName,
@@ -20,26 +28,7 @@ func initResources(g *core.Game) {
 	)
 }
 
-func initTiles(g *core.Game) {
-	// TODO FIXME lazy stuff
-	for i := range registeredTiles {
-		g.Sprite.RegisterTileSprite(
-			core.TileIDSetMain+core.TileID(i<<core.TileIDTileShift), //nolint:gosec
-			SpritesheetTiles,
-			i,
-			0,
-		)
-	}
-
-	g.World.Tiles.TileData[core.TileIDSetMain+5] = core.TileData{
-		Solid: true,
-	}
-	g.World.Tiles.TileData[core.TileIDSetMain+4] = core.TileData{
-		Friction: 1.0,
-	}
-}
-
-func initEntities(g *core.Game) {
+func (ms *MainScene) initEntities(g *core.Game) {
 	player1 := HelperMakePlayer(EntityKindPlayerRed, 1)
 	g.World.Entities.Add(&player1)
 	/*
@@ -92,7 +81,7 @@ func (ms *MainScene) initGizmos(g *core.Game) {
 		}
 
 		for _, cursor := range g.Input.Cursors {
-			if !cursor.IsTouch && !ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft) {
+			if !cursor.IsTouch && !g.Input.Controlling(int(core.MouseButtonLeftKey)) {
 				continue
 			}
 
@@ -106,5 +95,24 @@ func (ms *MainScene) initGizmos(g *core.Game) {
 		}
 	})
 	g.Debug.EnabledGizmos.Add("pointerTest")
+	g.Debug.AddGizmo("leftMouseTeleport", func(g *core.Game, i *ebiten.Image) {
+		if i == nil {
+			return
+		}
+		player := g.World.Entities.Storage[ms.playerID]
+
+		for _, cursor := range g.Input.Cursors {
+			if !g.Input.JustControlled(int(core.MouseButtonRightKey)) {
+				continue
+			}
+
+			fx, fy := g.Graphics.ScreenToWorld(cursor.Pos.X, cursor.Pos.Y)
+			player.Pos.X = fx
+			player.Pos.Y = fy
+
+		}
+	})
+	g.Debug.EnabledGizmos.Add("leftMouseTeleport")
+
 	// g.Debug.ToggleGizmo("pointPlayerPos", true)
 }

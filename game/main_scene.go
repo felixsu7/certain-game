@@ -2,41 +2,28 @@ package game
 
 import (
 	"fmt"
-	"math"
 
 	"github.com/felixsu7/certain-game/core"
 	"github.com/hajimehoshi/ebiten/v2"
 )
 
-const (
-	TestHumanSpritesheetName = "human0"
-	TestTilesSpritesheetName = "tile_set0"
-
-	offsetX = 57265
-	offsetY = 824654
-	period  = 0.5
-	freq    = 1.0 / period
-)
-
-const (
-	SpritesheetTiles core.SpritesheetID = 0x1_001
-	SpritesheetHuman core.SpritesheetID = 0x2_001
-)
-
-const registeredTiles = 8
-
 type MainScene struct {
 	cameraLock        bool
 	playerID          core.EntityID
 	tilePaintSelector core.TileID
+	registeredTiles   map[core.TileID]string
+	worldGenPriority  []core.TileID
 }
 
 func (ms *MainScene) Init(g *core.Game) error {
-	initResources(g)
-	initTiles(g)
-	initEntities(g)
+	ms.registeredTiles = make(map[core.TileID]string)
+	ms.worldGenPriority = make([]core.TileID, 0)
+
+	ms.initResources(g)
+	ms.initTiles(g)
+	ms.initEntities(g)
 	ms.initGizmos(g)
-	generateWorld(g)
+	ms.generateWorld(g)
 
 	g.Input.SetupDefaultKeymappings()
 	ms.bindJustPressedKeys(g)
@@ -77,6 +64,7 @@ func (ms *MainScene) Draw(g *core.Game, screen *ebiten.Image) {
 
 func (ms *MainScene) exposeVariables(g *core.Game) {
 	player := g.World.Entities.Storage[ms.playerID]
+	standingOnTile, _ := core.EntityCurrentTile(g, player)
 	x, y := int(player.Pos.X), int(player.Pos.Y)
 	l, c := core.LocalAndChunkPos(x, y)
 
@@ -87,9 +75,9 @@ func (ms *MainScene) exposeVariables(g *core.Game) {
 	g.Debug.Expose("Chunk Local Coordinates", fmt.Sprintf("%d, %d", l%16, l/16))
 	g.Debug.Expose(
 		"Standing on Tile",
-		g.World.Tiles.Get(int(math.Round(player.Pos.X)), int(math.Round(player.Pos.Y))),
+		ms.registeredTiles[standingOnTile],
 	)
 	g.Debug.Expose("Player Velocity", player.Vel)
 	g.Debug.Expose("Entity Count", len(g.World.Entities.Storage))
-	g.Debug.Expose("Selected Tile", ms.tilePaintSelector)
+	g.Debug.Expose("Selected Tile", ms.registeredTiles[ms.tilePaintSelector])
 }

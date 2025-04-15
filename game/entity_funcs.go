@@ -56,7 +56,7 @@ func DefaultHumanSpriteFunc(e *core.Entity, g *core.Game) *core.EntityDrawDescri
 	// TODO FIXME do better
 	walking := int(e.State.Walking)
 	kind := (int(e.Kind&core.EntityKindMinorMask) >> core.EntityKindMinorShift) - 1 //nolint:gosec
-	spritesheet := g.Sprite.Spritesheet(core.SpritesheetHuman)
+	spritesheet := g.Sprite.Spritesheet(SpritesheetHuman)
 
 	if walking != 0 {
 		if walking%30 > 15 {

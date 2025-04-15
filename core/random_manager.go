@@ -8,21 +8,9 @@ import (
 
 const (
 	DefaultPRNGSeed = 83558
-	offsetX         = 57265
-	offsetY         = 824654
-	period          = 0.5
-	freq            = 1.0 / period
 )
 
 var DefaultPRNG = NewRandomManager(uint64(time.Now().UnixMilli()))
-
-func RandomTile(x, y int, rm *RandomManager) TileID {
-	v := rm.Noise2D(float64(x+offsetX)*freq, float64(y+offsetY)*freq)
-
-	vint := ClampInt(int(v*6), 0, 6)
-
-	return TileIDSetMain + (TileID(vint) << TileIDTileShift) //nolint:gosec
-}
 
 type RandomManager struct {
 	state [4]uint64

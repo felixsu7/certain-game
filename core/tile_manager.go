@@ -156,7 +156,7 @@ func (tm *TileManager) Draw(g *Game) {
 			texture := tm.chunkTextures[chunk.Pos]
 
 			g.Graphics.Draw(
-				g.screen,
+				g.Screen,
 				texture,
 				float64(x*ChunkWidth*TileSize),
 				float64(y*ChunkWidth*TileSize),

@@ -14,11 +14,11 @@ const (
 )
 
 type Game struct {
-	screen *ebiten.Image
+	Screen *ebiten.Image
 	Delta  float64
 
-	scenes       map[string]Scene
-	currentScene Scene
+	Scenes       map[string]Scene
+	CurrentScene Scene
 
 	Assets   AssetManager
 	Input    InputManager
@@ -44,7 +44,7 @@ func NewGame(assetsFS fs.FS) Game {
 		World:    NewWorldManager(),
 		Random:   NewRandomManager(uint64(time.Now().UnixMilli())), //nolint:gosec
 		Sprite:   NewSpriteManager(),
-		scenes:   make(map[string]Scene),
+		Scenes:   make(map[string]Scene),
 	}
 
 	return g
@@ -54,16 +54,6 @@ func (g *Game) Init() error {
 	ebiten.SetTPS(DefaultTPS)
 	Logger.FlushLogs()
 	Logger = &g.Debug
-	g.Debug.AddGizmo("solidTileAABBs", func(g *Game, i *ebiten.Image) {
-		if i == nil {
-			return
-		}
-
-		img := ebiten.NewImage(128, 128)
-		op := &ebiten.DrawImageOptions{}
-		op.GeoM.Scale(0.25, 0.25)
-		img.DrawImage(g.Sprite.Tile(261), op)
-	})
 	g.SwitchScene("main")
 
 	return nil
@@ -71,14 +61,13 @@ func (g *Game) Init() error {
 
 func (g *Game) Update() error {
 	g.Delta = g.Time.Update()
-	g.Delta = 1.0 / DefaultTPS
+	g.Delta = 1.0 / float64(ebiten.TPS())
 	g.Input.Update(g)
-	g.World.Update(g)
 
-	g.currentScene.Update(g, g.Delta)
+	g.CurrentScene.Update(g, g.Delta)
 	g.Debug.Update(g, g.Delta)
 
-	if g.Time.framesPassed%DefaultTPS == 0 {
+	if g.Time.framesPassed%ebiten.TPS() == 0 {
 		g.Debug.FlushLogs()
 	}
 
@@ -87,11 +76,11 @@ func (g *Game) Update() error {
 
 func (g *Game) Draw(screen *ebiten.Image) {
 	g.Input.Capture()
-	g.screen = screen
+	g.Screen = screen
 	g.Graphics.WindowWidth = float64(screen.Bounds().Dx())
 	g.Graphics.WindowHeight = float64(screen.Bounds().Dy())
 
-	g.currentScene.Draw(g, screen)
+	g.CurrentScene.Draw(g, screen)
 	g.Debug.Draw(g, screen)
 }
 
@@ -99,40 +88,4 @@ func (g *Game) Layout(outsideWidth, outsideHeight int) (int, int) {
 	ratio := float64(outsideWidth) / float64(outsideHeight)
 
 	return int(LayoutHeight * ratio), LayoutHeight
-}
-
-type Scene interface {
-	Update(*Game, float64)
-	Draw(*Game, *ebiten.Image)
-	Init(*Game) error
-	Load(*Game) error
-	Unload(*Game) error
-}
-
-func (g *Game) AddScene(scene Scene, name string) {
-	if err := scene.Init(g); err != nil {
-		g.Debug.Error("Scenes", "Error initing scene %s: %#v", name, err)
-	}
-
-	g.scenes[name] = scene
-}
-
-func (g *Game) SwitchScene(name string) {
-	newScene, exists := g.scenes[name]
-	if !exists {
-		g.Debug.Error("Scenes", "scene %s not found!", name)
-
-		return
-	}
-
-	if g.currentScene != nil {
-		if err := g.currentScene.Unload(g); err != nil {
-			g.Debug.Error("Scenes", "Error unloading current scene: %#v", err)
-		}
-	}
-
-	g.currentScene = newScene
-	if err := g.currentScene.Load(g); err != nil {
-		g.Debug.Error("Scenes", "Error loading scene %s: %#v", name, err)
-	}
 }

@@ -109,6 +109,10 @@ func BiFloor(v float64) float64 {
 	return 0
 }
 
+func PointToWorld(x, y float64) (int, int) {
+	return int(math.Floor(x)), int(math.Ceil(y))
+}
+
 type Vector2D struct {
 	X float64
 	Y float64

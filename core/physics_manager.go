@@ -1,9 +1,5 @@
 package core
 
-import (
-	"math"
-)
-
 const (
 	DefaultFriction = 10.0
 )
@@ -14,8 +10,10 @@ func NewPhysicsManager() PhysicsManager {
 	return PhysicsManager{}
 }
 
-func (g *Game) EntityCurrentTile(e *Entity) (TileID, TileData) {
-	tile := g.World.Tiles.Get(int(math.Round(e.Pos.X)), int(math.Round(e.Pos.Y)))
+func EntityCurrentTile(g *Game, e *Entity) (TileID, TileData) {
+	box := g.World.Entities.BoundingBox(e, g)
+	x, y := box.Center.X, box.Center.Y-box.Radius.Y
+	tile := g.World.Tiles.Get(PointToWorld(x, y))
 
 	return tile, g.World.Tiles.TileData[tile]
 }
@@ -53,7 +51,7 @@ func RelevantTiles(pos Vector2D, delta Vector2D) (IntPosition, IntPosition) {
 
 func (pm *PhysicsManager) UpdateEntity(e *Entity, g *Game) {
 	// g.Debug.Expose("e's prevel", e.Vel)
-	_, tileData := g.EntityCurrentTile(e)
+	_, tileData := EntityCurrentTile(g, e)
 	entityAABB := g.World.Entities.BoundingBox(e, g)
 
 	if tileData.Friction == 0.0 {

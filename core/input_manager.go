@@ -31,10 +31,10 @@ const (
 )
 
 type Cursor struct {
-	Pos IntPosition
+	Pos     IntPosition
 	IsTouch bool
-	Since Timestamp
-	TouchID ebiten.TouchID 
+	Since   Timestamp
+	TouchID ebiten.TouchID
 }
 
 type InputManager struct {
@@ -43,9 +43,9 @@ type InputManager struct {
 	PressingKeyBindings    map[int][]func(*Game)
 	JustPressedKeyBindings map[int][]func(*Game)
 	pressedKeys            []ebiten.Key
-	UsingTouch bool
-	UsingMouse bool
-	Cursors []Cursor
+	UsingTouch             bool
+	UsingMouse             bool
+	Cursors                []Cursor
 }
 
 func NewInputManager() InputManager {
@@ -54,15 +54,18 @@ func NewInputManager() InputManager {
 		Keymappings:            make(map[ebiten.Key]int),
 		PressingKeyBindings:    make(map[int][]func(*Game)),
 		JustPressedKeyBindings: make(map[int][]func(*Game)),
-		pressedKeys: make([]ebiten.Key, 0),
-		Cursors: make([]Cursor, 0, 1),
+		pressedKeys:            make([]ebiten.Key, 0),
+		Cursors:                make([]Cursor, 0, 1),
 	}
 
 	// FIXME Use better detection of platforms using touch or mouse.
-	if strings.HasPrefix(runtime.GOOS, "android") || strings.HasPrefix(runtime.GOOS, "ios") || strings.HasPrefix(runtime.GOOS, "js") {
+	if strings.HasPrefix(runtime.GOOS, "android") || strings.HasPrefix(runtime.GOOS, "ios") ||
+		strings.HasPrefix(runtime.GOOS, "js") {
 		im.UsingTouch = true
 	}
-	if strings.HasPrefix(runtime.GOOS, "windows") || strings.HasPrefix(runtime.GOOS, "linux") || strings.HasPrefix(runtime.GOOS, "darwin") || strings.HasPrefix(runtime.GOOS, "js") {
+	if strings.HasPrefix(runtime.GOOS, "windows") || strings.HasPrefix(runtime.GOOS, "linux") ||
+		strings.HasPrefix(runtime.GOOS, "darwin") ||
+		strings.HasPrefix(runtime.GOOS, "js") {
 		im.UsingMouse = true
 	}
 
@@ -97,22 +100,22 @@ func (im *InputManager) Capture() {
 	im.pressedKeys = inpututil.AppendPressedKeys(im.pressedKeys)
 	newCursors := make([]Cursor, 0, 1)
 	if im.UsingMouse {
-	mouseX, mouseY := ebiten.CursorPosition()
-	newCursors = append(newCursors, Cursor{
-		Pos: IntPosition{mouseX, mouseY},
-		IsTouch: false,
-		Since: PresentTimestamp(),
-	})
-	}
-	if im.UsingTouch {
-	for _, touchID := range ebiten.AppendTouchIDs([]ebiten.TouchID{}) {
-		touchX, touchY := ebiten.TouchPosition(touchID)
+		mouseX, mouseY := ebiten.CursorPosition()
 		newCursors = append(newCursors, Cursor{
-			Pos: IntPosition{touchX, touchY},
-			IsTouch: true,
-			TouchID: touchID,
+			Pos:     IntPosition{mouseX, mouseY},
+			IsTouch: false,
+			Since:   PresentTimestamp(),
 		})
 	}
+	if im.UsingTouch {
+		for _, touchID := range ebiten.AppendTouchIDs([]ebiten.TouchID{}) {
+			touchX, touchY := ebiten.TouchPosition(touchID)
+			newCursors = append(newCursors, Cursor{
+				Pos:     IntPosition{touchX, touchY},
+				IsTouch: true,
+				TouchID: touchID,
+			})
+		}
 	}
 
 	im.Cursors = newCursors

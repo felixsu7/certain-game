@@ -40,7 +40,7 @@ func (em *EntityManager) SetEntityKindFuncs(
 	em.boundingBoxFuncs[kind] = bbf
 }
 
-func (em *EntityManager) BoundingBox(e *Entity, uc *Game) AABB {
+func (em *EntityManager) BoundingBox(e *Entity, g *Game) AABB {
 	kind := (e.Kind & EntityKindMajorMask) >> EntityKindMajorShift
 	aabb, ok := em.boundingBoxFuncs[kind]
 
@@ -50,13 +50,13 @@ func (em *EntityManager) BoundingBox(e *Entity, uc *Game) AABB {
 		return AABB{}
 	}
 
-	return aabb(e, uc)
+	return aabb(e, g)
 }
 
-func (em *EntityManager) Behavior(e *Entity, uc *Game) {
+func (em *EntityManager) Behavior(e *Entity, g *Game) {
 	kind := (e.Kind & EntityKindMajorMask) >> EntityKindMajorShift
 	if behavior, exists := em.behaviorFuncs[kind]; exists {
-		behavior(e, uc)
+		behavior(e, g)
 	}
 }
 
@@ -113,8 +113,8 @@ func (em *EntityManager) Update(g *Game) {
 	for _, e := range em.Storage {
 		// TODO FIXME default behavior flag check?
 		// TODO add the go keyword for environments that isnt single-threaded
-		g.World.Physics.UpdateEntity(e, g)
-		em.Behavior(e, g)
+		go g.World.Physics.UpdateEntity(e, g)
+		go em.Behavior(e, g)
 	}
 }
 
@@ -135,7 +135,7 @@ func (em *EntityManager) DrawEntity(e *Entity, g *Game) {
 
 	describe := sprite(e, g)
 	// TODO FIXME uhhhhhhh
-	g.Graphics.Draw(g.screen, describe.Source, describe.PosX*TileSize, describe.PosY*TileSize)
+	g.Graphics.Draw(g.Screen, describe.Source, describe.PosX*TileSize, describe.PosY*TileSize)
 }
 
 func (em *EntityManager) Draw(g *Game) {

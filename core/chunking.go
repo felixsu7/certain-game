@@ -23,10 +23,6 @@ func (c *Chunk) SetLocalTile(localX, localY int, tile TileID) {
 	c.Tiles[localX+localY*ChunkWidth] = tile
 }
 
-func (c *Chunk) SetLocalTileRelative(pos ChunkRelativePosition, tile TileID) {
-	c.Tiles[pos] = tile
-}
-
 type ChunkContainer map[ChunkPosition]Chunk
 
 func NewChunkContainer() ChunkContainer {
@@ -75,8 +71,11 @@ func (ctc ChunkTextureContainer) Render(chunk *Chunk, g *Game) {
 	texture := ctc[chunk.Pos]
 
 	for i, tile := range chunk.Tiles {
-		lx, ly := i%ChunkWidth, i/ChunkWidth
 		tileSprite := g.Sprite.Tile(tile)
+		if tileSprite == nil {
+			continue
+		}
+		lx, ly := i%ChunkWidth, i/ChunkWidth
 		op := &ebiten.DrawImageOptions{}
 		op.GeoM.Translate(float64(lx*TileSize), float64(ly*TileSize))
 		texture.DrawImage(tileSprite, op)

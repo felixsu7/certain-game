@@ -10,11 +10,6 @@ import (
 
 type SpritesheetID uint16
 
-const (
-	SpritesheetTiles SpritesheetID = 0x1_001
-	SpritesheetHuman SpritesheetID = 0x2_001
-)
-
 type Spritesheet struct {
 	spriteWidth  int
 	spriteHeight int
@@ -77,14 +72,15 @@ func (sm *SpriteManager) LoadSimpleSpritesheet(
 	return sm.Spritesheet(id)
 }
 
-func (sm *SpriteManager) RegisterTile(kind TileID, sID SpritesheetID, x, y int) {
+func (sm *SpriteManager) RegisterTileSprite(kind TileID, sID SpritesheetID, x, y int) {
 	sm.tileSprites[kind] = sm.spritesheets[sID].Sprite(x, y)
 }
 
 func (sm *SpriteManager) Tile(kind TileID) *ebiten.Image {
 	sprite, ok := sm.tileSprites[kind]
 	if !ok {
-		Logger.Fatal("SpriteManager", "tile kind %X doesn't have a sprite!", kind)
+		Logger.Error("SpriteManager", "tile kind %X doesn't have a sprite!", kind)
+		return nil
 	}
 
 	return sprite

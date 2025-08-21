@@ -28,7 +28,7 @@ func (ms *MainScene) bindPressingKeys(g *core.Game) {
 					Y: player.Pos.Y + float64(core.DefaultPRNG.IntRanged(-5, 5)),
 				},
 			)
-			g.World.Entities.Add(&npc)
+			g.World.Entities.Add(npc)
 		}
 	})
 

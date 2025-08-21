@@ -30,7 +30,7 @@ func (ms *MainScene) initResources(g *core.Game) {
 
 func (ms *MainScene) initEntities(g *core.Game) {
 	player1 := HelperMakePlayer(EntityKindPlayerRed, 1)
-	g.World.Entities.Add(&player1)
+	g.World.Entities.Add(player1)
 	/*
 		player2 := HelperMakePlayer(EntityKindPlayerPink, 2)
 		g.World.Entities.Add(&player2)

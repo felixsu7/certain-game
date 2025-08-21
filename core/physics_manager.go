@@ -10,12 +10,11 @@ func NewPhysicsManager() PhysicsManager {
 	return PhysicsManager{}
 }
 
-func EntityCurrentTile(g *Game, e *Entity) (TileID, TileData) {
-	box := g.World.Entities.BoundingBox(e, g)
+func EntityCurrentTile(tm *TileManager, box AABB) (TileID, TileData) {
 	x, y := box.Center.X, box.Center.Y-box.Radius.Y
-	tile := g.World.Tiles.Get(PointToWorld(x, y))
+	tile := tm.Get(PointToWorld(x, y))
 
-	return tile, g.World.Tiles.TileData[tile]
+	return tile, tm.TileData[tile]
 }
 
 func RelevantTiles(pos Vector2D, delta Vector2D) (IntPosition, IntPosition) {
@@ -51,7 +50,7 @@ func RelevantTiles(pos Vector2D, delta Vector2D) (IntPosition, IntPosition) {
 
 func (pm *PhysicsManager) UpdateEntity(e *Entity, g *Game) {
 	// g.Debug.Expose("e's prevel", e.Vel)
-	_, tileData := EntityCurrentTile(g, e)
+	_, tileData := EntityCurrentTile(&g.World.Tiles, g.World.Entities.BoundingBox(e, g))
 	entityAABB := g.World.Entities.BoundingBox(e, g)
 
 	if tileData.Friction == 0.0 {
@@ -62,7 +61,6 @@ func (pm *PhysicsManager) UpdateEntity(e *Entity, g *Game) {
 	deltaY := e.Vel.Y * g.Delta
 
 	topLeft, size := RelevantTiles(e.Pos, Vector2D{X: deltaX, Y: deltaY})
-	// g.Debug.Info("physics", "tl: %#v, size: %#v, dx: %f, dy: %f", topLeft, size, deltaX, deltaY)
 
 	solidTilesAABBs := []AABB{}
 
@@ -96,8 +94,7 @@ func (pm *PhysicsManager) UpdateEntity(e *Entity, g *Game) {
 
 	e.Pos = e.Pos.Add(sweepInfo.Hit.Delta)
 
-	if !sweepInfo.Hit.HasHit {
-	} else {
+	if sweepInfo.Hit.HasHit {
 		e.Vel.X = 0
 		e.Vel.Y = 0
 	}

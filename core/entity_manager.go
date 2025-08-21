@@ -60,13 +60,13 @@ func (em *EntityManager) Behavior(e *Entity, g *Game) {
 	}
 }
 
-func (em *EntityManager) Add(e *Entity) EntityID {
+func (em *EntityManager) Add(e Entity) EntityID {
 	if _, exists := em.Storage[EntityID(em.counter)]; exists {
 		Logger.Fatal("EntityManager", "this should not happen!")
 	}
 
 	e.Id = EntityID(em.counter)
-	em.Storage[EntityID(em.counter)] = e
+	em.Storage[EntityID(em.counter)] = &e
 	em.counter++
 
 	return EntityID(em.counter - 1)
@@ -113,8 +113,8 @@ func (em *EntityManager) Update(g *Game) {
 	for _, e := range em.Storage {
 		// TODO FIXME default behavior flag check?
 		// TODO add the go keyword for environments that isnt single-threaded
-		go g.World.Physics.UpdateEntity(e, g)
-		go em.Behavior(e, g)
+		g.World.Physics.UpdateEntity(e, g)
+		em.Behavior(e, g)
 	}
 }
 

@@ -64,7 +64,10 @@ func (ms *MainScene) Draw(g *core.Game, screen *ebiten.Image) {
 
 func (ms *MainScene) exposeVariables(g *core.Game) {
 	player := g.World.Entities.Storage[ms.playerID]
-	standingOnTile, _ := core.EntityCurrentTile(g, player)
+	standingOnTile, _ := core.EntityCurrentTile(
+		&g.World.Tiles,
+		g.World.Entities.BoundingBox(player, g),
+	)
 	x, y := int(player.Pos.X), int(player.Pos.Y)
 	l, c := core.LocalAndChunkPos(x, y)
 

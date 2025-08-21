@@ -2,6 +2,8 @@ package core
 
 import (
 	"math"
+
+	"github.com/hajimehoshi/ebiten/v2"
 )
 
 // TileID First 16 bits is the misc data, middle 8 is the tileset, last 8 is the tile itself, you apply the mask first then shift it
@@ -28,18 +30,18 @@ type TileData struct {
 }
 
 type TileManager struct {
-	container     ChunkContainer
+	container     map[ChunkPosition]Chunk
 	TileData      map[TileID]TileData
-	chunkTextures ChunkTextureContainer
+	chunkTextures map[ChunkPosition]*ebiten.Image
 	dirtyTextures Set[ChunkPosition]
 }
 
 func NewTileManager() TileManager {
 	tm := TileManager{
-		container:     NewChunkContainer(),
-		chunkTextures: make(ChunkTextureContainer),
+		container:     make(map[ChunkPosition]Chunk),
+		chunkTextures: make(map[ChunkPosition]*ebiten.Image),
 		TileData:      make(map[TileID]TileData),
-		dirtyTextures: NewSet[ChunkPosition](),
+		dirtyTextures: make(Set[ChunkPosition]),
 	}
 
 	return tm
@@ -86,40 +88,6 @@ func (tm *TileManager) Set(tileX, tileY int, tile TileID) {
 	tm.dirtyTextures.Add(ChunkPosition{c.X, c.Y})
 }
 
-func (tm *TileManager) Select(selection TileSelection) TileSelection {
-	upperLeft, size := selection.upperLeft, selection.size
-	result := []TileID{}
-
-	for y := upperLeft.Y; y > upperLeft.Y-size.Y; y-- {
-		for x := upperLeft.X; x < upperLeft.X+size.X; x++ {
-			result = append(result, tm.Get(x, y))
-		}
-	}
-
-	return TileSelection{
-		tiles:     result,
-		upperLeft: upperLeft,
-		size:      size,
-	}
-}
-
-func (tm *TileManager) Paste(selection TileSelection) {
-	for y := selection.upperLeft.Y; y > selection.upperLeft.Y-selection.size.Y; y-- {
-		for x := selection.upperLeft.X; x < selection.upperLeft.X+selection.size.X; x++ {
-			lx, ly := x-selection.upperLeft.X, y-selection.upperLeft.Y
-			tm.Set(x, y, selection.LocalTile(lx, ly))
-		}
-	}
-}
-
-func (tm *TileManager) Fill(selection TileSelection, tile TileID) TileSelection {
-	for i := range selection.tiles {
-		selection.tiles[i] = tile
-	}
-
-	return selection
-}
-
 func (tm *TileManager) Refresh(g *Game) {
 	/*
 		for pos := range tm.chunkTextures {
@@ -149,7 +117,7 @@ func (tm *TileManager) Draw(g *Game) {
 			}
 
 			if tm.dirtyTextures.Contains(ChunkPosition{x, y}) {
-				tm.chunkTextures.Render(chunk, g)
+				tm.RenderChunk(chunk, g)
 				tm.dirtyTextures.Remove(ChunkPosition{x, y})
 			}
 
@@ -162,5 +130,34 @@ func (tm *TileManager) Draw(g *Game) {
 				float64(y*ChunkWidth*TileSize),
 			)
 		}
+	}
+}
+
+func (tm *TileManager) DeallocateChunk(chunkPos ChunkPosition) {
+	texture := tm.chunkTextures[chunkPos]
+	texture.Deallocate()
+	delete(tm.chunkTextures, chunkPos)
+}
+
+func (tm *TileManager) EnsureChunk(chunkPos ChunkPosition) {
+	_, ok := tm.chunkTextures[chunkPos]
+	if !ok {
+		tm.chunkTextures[chunkPos] = ebiten.NewImage(TileSize*ChunkWidth, TileSize*ChunkWidth)
+	}
+}
+
+func (tm *TileManager) RenderChunk(chunk *Chunk, g *Game) {
+	tm.EnsureChunk(chunk.Pos)
+	texture := tm.chunkTextures[chunk.Pos]
+
+	for i, tile := range chunk.Tiles {
+		tileSprite := g.Sprite.Tile(tile)
+		if tileSprite == nil {
+			continue
+		}
+		lx, ly := i%ChunkWidth, i/ChunkWidth
+		op := &ebiten.DrawImageOptions{}
+		op.GeoM.Translate(float64(lx*TileSize), float64(ly*TileSize))
+		texture.DrawImage(tileSprite, op)
 	}
 }

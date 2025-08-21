@@ -2,10 +2,6 @@ package core
 
 type Set[T comparable] map[T]struct{}
 
-func NewSet[T comparable]() Set[T] {
-	return make(Set[T])
-}
-
 func (s Set[T]) Add(e T) {
 	s[e] = struct{}{}
 }
@@ -21,9 +17,11 @@ func (s Set[T]) Contains(e T) bool {
 }
 
 func (s Set[T]) Slice() []T {
-	keys := make([]T, 0, len(s))
+	keys := make([]T, len(s))
+	i := 0
 	for k := range s {
-		keys = append(keys, k)
+		keys[i] = k
+		i++
 	}
 
 	return keys

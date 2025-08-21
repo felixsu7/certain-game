@@ -56,13 +56,13 @@ type DebugManager struct {
 
 func NewDebugManager() DebugManager {
 	return DebugManager{
-		EnabledGizmos:           NewSet[string](),
+		EnabledGizmos:           make(Set[string]),
 		Gizmos:                  make(map[string]Gizmo),
 		GloballyEnabled:         false,
 		logs:                    make([]Log, 0, 1000),
 		SeverityFilter:          InfoSeverity,
 		ExposedVariables:        make(map[string]string),
-		enabledExposedVariables: NewSet[string](),
+		enabledExposedVariables: make(Set[string]),
 		enableLogging:           true,
 	}
 }

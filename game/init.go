@@ -7,7 +7,7 @@ import (
 
 const (
 	TestHumanSpritesheetName = "human0"
-	TestTilesSpritesheetName = "tile_set0"
+	TestTilesSpritesheetName = "isometric_tileset"
 
 	SpritesheetTiles core.SpritesheetID = 0x1_001
 	SpritesheetHuman core.SpritesheetID = 0x2_001
@@ -18,7 +18,7 @@ func (ms *MainScene) initResources(g *core.Game) {
 		&g.Assets,
 		TestTilesSpritesheetName,
 		SpritesheetTiles,
-		core.TileSize,
+		core.TileWidth,
 	)
 	g.Sprite.LoadSimpleSpritesheet(
 		&g.Assets,
@@ -71,7 +71,7 @@ func (ms *MainScene) initGizmos(g *core.Game) {
 
 		// vector.DrawFilledCircle(img, float32(x), float32(y), 5, color.White, true)
 
-		g.Graphics.Draw(i, img, player.Pos.X*16, player.Pos.Y*16)
+		g.Graphics.WorldDraw(i, img, player.Pos.X*16, player.Pos.Y*16)
 	})
 	g.Debug.EnabledGizmos.Add("basicExposedVariablesHUD")
 

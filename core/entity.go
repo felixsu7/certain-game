@@ -79,13 +79,13 @@ func (e *Entity) Walk(direction GeneralDirection) {
 	switch direction {
 	// TODO FIXME dont use input mapping values
 	case GeneralDirectionLeft:
-		e.Push(-e.Speed, 0)
+		e.Push(-e.Speed, e.Speed)
 	case GeneralDirectionRight:
-		e.Push(e.Speed, 0)
+		e.Push(e.Speed, -e.Speed)
 	case GeneralDirectionDown:
-		e.Push(0, e.Speed)
+		e.Push(e.Speed, e.Speed)
 	case GeneralDirectionUp:
-		e.Push(0, -e.Speed)
+		e.Push(-e.Speed, -e.Speed)
 	case GeneralDirectionNone:
 		e.Push(0, 0)
 	}

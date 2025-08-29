@@ -25,12 +25,27 @@ func NewGraphicsManager() GraphicsManager {
 	}
 }
 
-func (gm *GraphicsManager) Draw(screen, image *ebiten.Image, tileX, tileY float64) {
+func (gm *GraphicsManager) WorldDraw(screen, image *ebiten.Image, tileX, tileY float64) {
+	isoTile := WorldToScreen(Vector2D{tileX * gm.CameraZoom, tileY * gm.CameraZoom})
+	isoCamera := WorldToScreen(Vector2D{gm.CameraX * gm.CameraZoom, gm.CameraY * gm.CameraZoom})
+
 	op := &ebiten.DrawImageOptions{}
-	op.GeoM.Scale(gm.CameraZoom, gm.CameraZoom)                             // size
-	op.GeoM.Translate(gm.WindowWidth/2, gm.WindowHeight/2)                  // center
-	op.GeoM.Translate(-gm.CameraX*gm.CameraZoom, -gm.CameraY*gm.CameraZoom) // camera
-	op.GeoM.Translate(tileX*gm.CameraZoom, tileY*gm.CameraZoom)             // position
+	op.GeoM.Scale(gm.CameraZoom, gm.CameraZoom)            // size
+	op.GeoM.Translate(gm.WindowWidth/2, gm.WindowHeight/2) // center
+	op.GeoM.Translate(-isoCamera.X, -isoCamera.Y)          // camera
+	op.GeoM.Translate(isoTile.X, isoTile.Y)                // position
+
+	screen.DrawImage(image, op)
+}
+
+func (gm *GraphicsManager) ScreenDraw(screen, image *ebiten.Image, tileX, tileY float64) {
+	isoCamera := WorldToScreen(Vector2D{gm.CameraX * gm.CameraZoom, gm.CameraY * gm.CameraZoom})
+
+	op := &ebiten.DrawImageOptions{}
+	op.GeoM.Scale(gm.CameraZoom, gm.CameraZoom)                 // size
+	op.GeoM.Translate(gm.WindowWidth/2, gm.WindowHeight/2)      // center
+	op.GeoM.Translate(-isoCamera.X, -isoCamera.Y)               // camera
+	op.GeoM.Translate(tileX*gm.CameraZoom, tileY*gm.CameraZoom) // position
 
 	screen.DrawImage(image, op)
 }
@@ -58,8 +73,8 @@ func (gm *GraphicsManager) VisibleRegion() Matrix2x2 {
 
 func (gm *GraphicsManager) PositionCamera(tileX, tileY float64) {
 	// TODO this is probably kinda ehhhhhhhhhhh (the right side of the expression is for players to be actually centered)
-	gm.CameraX = tileX * TileSize
-	gm.CameraY = tileY * TileSize
+	gm.CameraX = tileX
+	gm.CameraY = tileY
 }
 
 func (gm *GraphicsManager) Zoom(factor float64) {
@@ -97,5 +112,12 @@ func (gm *GraphicsManager) ZoomOut() {
 }
 
 func (gm *GraphicsManager) ScreenToWorld(screenX, screenY uint) (float64, float64) {
-	return (((float64(screenX) - gm.WindowWidth/2) / gm.CameraZoom) + gm.CameraX) / 16, (((float64(screenY) - gm.WindowHeight/2) / gm.CameraZoom) + gm.CameraY) / 16
+	fx, fy := float64(screenX), float64(screenY)
+	fx, fy = fx-gm.WindowWidth/2, fy-gm.WindowHeight/2
+	fx, fy = fx/gm.CameraZoom, fy/gm.CameraZoom
+
+	iso := ScreenToWorld(Vector2D{fx, fy})
+	iso.X += gm.CameraX
+	iso.Y += gm.CameraY
+	return iso.X, iso.Y
 }

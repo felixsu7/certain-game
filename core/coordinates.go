@@ -6,18 +6,29 @@ const (
 	MaxWorldSize     = 65536
 	WorldCenter      = MaxWorldSize / 2
 	WorldCenterChunk = WorldCenter / ChunkWidth
+
+	TileHeight = 16
+	TileWidth  = TileHeight * 2
 )
 
-type IntPosition struct {
+type UintPosition struct {
 	X uint
 	Y uint
 }
 
 type (
-	ChunkPosition         IntPosition
+	ChunkPosition         UintPosition
 	ChunkRelativePosition uint8
 	Position              Vector2D
 )
+
+func WorldToScreen(v Vector2D) Vector2D {
+	return Vector2D{(v.X - v.Y) * TileWidth / 2, (v.X + v.Y) * TileHeight / 2}
+}
+
+func ScreenToWorld(v Vector2D) Vector2D {
+	return Vector2D{v.X/TileWidth + v.Y/TileHeight, v.Y/TileHeight - v.X/TileWidth}
+}
 
 /*
 func ConvertToChunkRelativePosition(x, y int) ChunkRelativePosition {

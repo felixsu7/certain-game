@@ -17,7 +17,7 @@ func EntityCurrentTile(tm *TileManager, box AABB) (TileID, TileData) {
 	return tile, tm.TileData[tile]
 }
 
-func RelevantTiles(pos Vector2D, delta Vector2D) (IntPosition, IntPosition) {
+func RelevantTiles(pos Vector2D, delta Vector2D) (UintPosition, UintPosition) {
 	rect := Rect{
 		TopLeft: pos, BottomRight: pos.Add(delta),
 	}
@@ -35,11 +35,11 @@ func RelevantTiles(pos Vector2D, delta Vector2D) (IntPosition, IntPosition) {
 	rect.BottomRight.X = BiCeil(rect.BottomRight.X)
 	rect.BottomRight.Y = BiCeil(rect.BottomRight.Y)
 
-	upperLeft := IntPosition{
+	upperLeft := UintPosition{
 		X: uint(rect.TopLeft.X),
 		Y: uint(rect.TopLeft.Y),
 	}
-	size := IntPosition{
+	size := UintPosition{
 		// TODO FIXME: hacky fix
 		X: uint(ClampInt(int(rect.BottomRight.X-rect.TopLeft.X), 3, MaxPositiveInteger)),
 		Y: uint(ClampInt(int(rect.BottomRight.Y-rect.TopLeft.Y), 3, MaxPositiveInteger)),

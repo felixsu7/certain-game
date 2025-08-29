@@ -134,8 +134,9 @@ func (em *EntityManager) DrawEntity(e *Entity, g *Game) {
 	}
 
 	describe := sprite(e, g)
+
 	// TODO FIXME uhhhhhhh
-	g.Graphics.Draw(g.Screen, describe.Source, describe.PosX*TileSize, describe.PosY*TileSize)
+	g.Graphics.WorldDraw(g.Screen, describe.Source, describe.PosX, describe.PosY)
 }
 
 func (em *EntityManager) Draw(g *Game) {

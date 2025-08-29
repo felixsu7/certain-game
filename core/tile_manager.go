@@ -103,11 +103,11 @@ func (tm *TileManager) Update(g *Game) {
 func (tm *TileManager) Draw(g *Game) {
 	x0, x1, y0, y1 := g.Graphics.VisibleRegion().AsFloats()
 
-	visibleX0 := uint(math.Floor(x0 / float64(ChunkWidth*TileSize)))
-	visibleX1 := uint((x1 / float64(ChunkWidth*TileSize)))
+	visibleX0 := uint(math.Floor(x0 / float64(ChunkWidth)))
+	visibleX1 := uint((x1 / float64(ChunkWidth)))
 
-	visibleY0 := uint((y0 / float64(ChunkWidth*TileSize)))
-	visibleY1 := uint(math.Ceil(y1 / float64(ChunkWidth*TileSize)))
+	visibleY0 := uint((y0 / float64(ChunkWidth)))
+	visibleY1 := uint(math.Ceil(y1 / float64(ChunkWidth)))
 
 	for x := visibleX0; x <= visibleX1; x++ {
 		for y := visibleY0; y <= visibleY1; y++ {
@@ -123,11 +123,14 @@ func (tm *TileManager) Draw(g *Game) {
 
 			texture := tm.chunkTextures[chunk.Pos]
 
-			g.Graphics.Draw(
+			iso := WorldToScreen(Vector2D{float64(x * ChunkWidth), float64(y * ChunkWidth)})
+			iso.X -= ChunkWidth * TileWidth / 2
+
+			g.Graphics.ScreenDraw(
 				g.Screen,
 				texture,
-				float64(x*ChunkWidth*TileSize),
-				float64(y*ChunkWidth*TileSize),
+				iso.X,
+				iso.Y,
 			)
 		}
 	}
@@ -142,7 +145,7 @@ func (tm *TileManager) DeallocateChunk(chunkPos ChunkPosition) {
 func (tm *TileManager) EnsureChunk(chunkPos ChunkPosition) {
 	_, ok := tm.chunkTextures[chunkPos]
 	if !ok {
-		tm.chunkTextures[chunkPos] = ebiten.NewImage(TileSize*ChunkWidth, TileSize*ChunkWidth)
+		tm.chunkTextures[chunkPos] = ebiten.NewImage(TileWidth*ChunkWidth, TileHeight*ChunkWidth+TileHeight)
 	}
 }
 
@@ -156,8 +159,13 @@ func (tm *TileManager) RenderChunk(chunk *Chunk, g *Game) {
 			continue
 		}
 		lx, ly := i%ChunkWidth, i/ChunkWidth
+		iso := WorldToScreen(Vector2D{float64(lx), float64(ly)})
+
+		iso.X += TileWidth * ChunkWidth / 2
+		iso.X -= TileWidth / 2
+
 		op := &ebiten.DrawImageOptions{}
-		op.GeoM.Translate(float64(lx*TileSize), float64(ly*TileSize))
+		op.GeoM.Translate(iso.X, iso.Y)
 		texture.DrawImage(tileSprite, op)
 	}
 }

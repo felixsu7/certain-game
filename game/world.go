@@ -53,24 +53,26 @@ func (ms *MainScene) registerTileHelper(
 }
 
 func (ms *MainScene) generateWorld(g *core.Game) {
-	for y := -20; y < 20; y++ {
-		for x := -20; x < 20; x++ {
-			chunk := core.NewChunk()
-			for i := range chunk.Tiles {
-				chunk.SetLocalTile(
-					i%16,
-					i/16,
-					ms.sampleTile((i%16)+(x*16), (i/16)+(y*16), &g.Random),
-				)
-			}
-
-			g.World.Tiles.SetChunk(
-				uint(x+core.WorldCenterChunk),
-				uint(y+core.WorldCenterChunk),
-				&chunk,
-			)
-		}
+	// r := 1
+	// for y := -r; y < r; y++ {
+	// 	for x := -r; x < r; x++ {
+	x, y := 0, 0
+	chunk := core.NewChunk()
+	for i := range chunk.Tiles {
+		chunk.SetLocalTile(
+			i%16,
+			i/16,
+			ms.sampleTile((i%16)+(x*16), (i/16)+(y*16), &g.Random),
+		)
 	}
+	//
+	g.World.Tiles.SetChunk(
+		uint(x+core.WorldCenterChunk),
+		uint(y+core.WorldCenterChunk),
+		&chunk,
+	)
+	// 	}
+	// }
 }
 
 func (ms *MainScene) sampleTile(x, y int, rm *core.RandomManager) core.TileID {

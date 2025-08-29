@@ -47,7 +47,7 @@ func NewTileManager() TileManager {
 	return tm
 }
 
-func (tm *TileManager) Chunk(chunkX, chunkY int) *Chunk {
+func (tm *TileManager) Chunk(chunkX, chunkY uint) *Chunk {
 	chunk, ok := tm.container[ChunkPosition{chunkX, chunkY}]
 	if ok {
 		return &chunk
@@ -56,13 +56,13 @@ func (tm *TileManager) Chunk(chunkX, chunkY int) *Chunk {
 	return nil
 }
 
-func (tm *TileManager) SetChunk(chunkX, chunkY int, chunk *Chunk) {
+func (tm *TileManager) SetChunk(chunkX, chunkY uint, chunk *Chunk) {
 	chunk.Pos = ChunkPosition{chunkX, chunkY}
 	tm.container[ChunkPosition{chunkX, chunkY}] = *chunk
 	tm.dirtyTextures.Add(ChunkPosition{chunkX, chunkY})
 }
 
-func (tm *TileManager) Get(tileX, tileY int) TileID {
+func (tm *TileManager) Get(tileX, tileY uint) TileID {
 	l, c := LocalAndChunkPos(tileX, tileY)
 
 	chunk := tm.Chunk(c.X, c.Y)
@@ -74,7 +74,7 @@ func (tm *TileManager) Get(tileX, tileY int) TileID {
 	return chunk.Tiles[l]
 }
 
-func (tm *TileManager) Set(tileX, tileY int, tile TileID) {
+func (tm *TileManager) Set(tileX, tileY uint, tile TileID) {
 	l, c := LocalAndChunkPos(tileX, tileY)
 
 	chunk := tm.Chunk(c.X, c.Y)
@@ -103,11 +103,11 @@ func (tm *TileManager) Update(g *Game) {
 func (tm *TileManager) Draw(g *Game) {
 	x0, x1, y0, y1 := g.Graphics.VisibleRegion().AsFloats()
 
-	visibleX0 := int(math.Floor(x0 / float64(ChunkWidth*TileSize)))
-	visibleX1 := int((x1 / float64(ChunkWidth*TileSize)))
+	visibleX0 := uint(math.Floor(x0 / float64(ChunkWidth*TileSize)))
+	visibleX1 := uint((x1 / float64(ChunkWidth*TileSize)))
 
-	visibleY0 := int((y0 / float64(ChunkWidth*TileSize)))
-	visibleY1 := int(math.Ceil(y1 / float64(ChunkWidth*TileSize)))
+	visibleY0 := uint((y0 / float64(ChunkWidth*TileSize)))
+	visibleY1 := uint(math.Ceil(y1 / float64(ChunkWidth*TileSize)))
 
 	for x := visibleX0; x <= visibleX1; x++ {
 		for y := visibleY0; y <= visibleY1; y++ {

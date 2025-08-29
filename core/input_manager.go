@@ -132,7 +132,7 @@ func (im *InputManager) Capture() {
 	if im.UsingMouse {
 		mouseX, mouseY := ebiten.CursorPosition()
 		newCursors = append(newCursors, Cursor{
-			Pos:     IntPosition{mouseX, mouseY},
+			Pos:     IntPosition{uint(mouseX), uint(mouseY)},
 			IsTouch: false,
 			Since:   PresentTimestamp(),
 		})
@@ -141,7 +141,7 @@ func (im *InputManager) Capture() {
 		for _, touchID := range ebiten.AppendTouchIDs([]ebiten.TouchID{}) {
 			touchX, touchY := ebiten.TouchPosition(touchID)
 			newCursors = append(newCursors, Cursor{
-				Pos:     IntPosition{touchX, touchY},
+				Pos:     IntPosition{uint(touchX), uint(touchY)},
 				IsTouch: true,
 				TouchID: touchID,
 			})

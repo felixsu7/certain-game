@@ -1,13 +1,16 @@
 package core
 
 const (
-	ChunkWidth = 16
-	ChunkSize  = ChunkWidth * ChunkWidth
+	ChunkWidth       = 16
+	ChunkSize        = ChunkWidth * ChunkWidth
+	MaxWorldSize     = 65536
+	WorldCenter      = MaxWorldSize / 2
+	WorldCenterChunk = WorldCenter / ChunkWidth
 )
 
 type IntPosition struct {
-	X int
-	Y int
+	X uint
+	Y uint
 }
 
 type (
@@ -26,34 +29,36 @@ func ConvertToChunkRelativePosition(x, y int) ChunkRelativePosition {
 */
 
 // TODO: This function is hella complicated, maybe refactor the whole system to not need this?
-func LocalAndChunkPos(tileX, tileY int) (ChunkRelativePosition, ChunkPosition) {
+func LocalAndChunkPos(tileX, tileY uint) (ChunkRelativePosition, ChunkPosition) {
 	chunkPos := ChunkPosition{(tileX / ChunkWidth), (tileY / ChunkWidth)}
-
-	// without this, block (-1, -1) will be in chunk (0,0) instead of chunk (-1, -1)
-	if tileX&(ChunkWidth-1) < 0 {
-		chunkPos.X -= 1
-	}
-
-	if tileY&(ChunkWidth-1) < 0 {
-		chunkPos.Y -= 1
-	}
-
-	if tileX < 0 && tileX%ChunkWidth != 0 {
-		chunkPos.X -= 1
-	}
-
-	if tileY > 0 && tileY%ChunkWidth != 0 {
-		chunkPos.Y += 1
-	}
-
-	localPosX := tileX & (ChunkWidth - 1)
-	localPosY := tileY & (ChunkWidth - 1)
-
-	if localPosY%ChunkWidth > 0 {
-		localPosY = ChunkWidth - localPosY
-	}
-
-	return ChunkRelativePosition(localPosX + localPosY*ChunkWidth), chunkPos //nolint:gosec
+	relativeX, relativeY := tileX%ChunkWidth, tileY%ChunkWidth
+	return ChunkRelativePosition(relativeX + relativeY*ChunkWidth), chunkPos
+	//
+	// // without this, block (-1, -1) will be in chunk (0,0) instead of chunk (-1, -1)
+	// if tileX&(ChunkWidth-1) < 0 {
+	// 	chunkPos.X -= 1
+	// }
+	//
+	// if tileY&(ChunkWidth-1) < 0 {
+	// 	chunkPos.Y -= 1
+	// }
+	//
+	// if tileX < 0 && tileX%ChunkWidth != 0 {
+	// 	chunkPos.X -= 1
+	// }
+	//
+	// if tileY > 0 && tileY%ChunkWidth != 0 {
+	// 	chunkPos.Y += 1
+	// }
+	//
+	// localPosX := tileX & (ChunkWidth - 1)
+	// localPosY := tileY & (ChunkWidth - 1)
+	//
+	// if localPosY%ChunkWidth > 0 {
+	// 	localPosY = ChunkWidth - localPosY
+	// }
+	//
+	// return ChunkRelativePosition(localPosX + localPosY*ChunkWidth), chunkPos //nolint:gosec
 }
 
 type GeneralDirection uint

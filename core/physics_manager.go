@@ -11,7 +11,7 @@ func NewPhysicsManager() PhysicsManager {
 }
 
 func EntityCurrentTile(tm *TileManager, box AABB) (TileID, TileData) {
-	x, y := box.Center.X, box.Center.Y-box.Radius.Y
+	x, y := box.Center.X, box.Center.Y+box.Radius.Y
 	tile := tm.Get(PointToWorld(x, y))
 
 	return tile, tm.TileData[tile]
@@ -31,18 +31,18 @@ func RelevantTiles(pos Vector2D, delta Vector2D) (IntPosition, IntPosition) {
 	}
 
 	rect.TopLeft.X = BiCeil(rect.TopLeft.X) - 1
-	rect.TopLeft.Y = BiCeil(rect.TopLeft.Y) + 1
+	rect.TopLeft.Y = BiCeil(rect.TopLeft.Y) - 1
 	rect.BottomRight.X = BiCeil(rect.BottomRight.X)
 	rect.BottomRight.Y = BiCeil(rect.BottomRight.Y)
 
 	upperLeft := IntPosition{
-		X: int(rect.TopLeft.X),
-		Y: int(rect.TopLeft.Y),
+		X: uint(rect.TopLeft.X),
+		Y: uint(rect.TopLeft.Y),
 	}
 	size := IntPosition{
 		// TODO FIXME: hacky fix
-		X: ClampInt(int(rect.BottomRight.X-rect.TopLeft.X), 3, MaxPositiveInteger),
-		Y: ClampInt(int(rect.BottomRight.Y-rect.TopLeft.Y), 3, MaxPositiveInteger),
+		X: uint(ClampInt(int(rect.BottomRight.X-rect.TopLeft.X), 3, MaxPositiveInteger)),
+		Y: uint(ClampInt(int(rect.BottomRight.Y-rect.TopLeft.Y), 3, MaxPositiveInteger)),
 	}
 
 	return upperLeft, size
@@ -65,7 +65,7 @@ func (pm *PhysicsManager) UpdateEntity(e *Entity, g *Game) {
 	solidTilesAABBs := []AABB{}
 
 	for x := topLeft.X; x <= topLeft.X+size.X; x++ {
-		for y := topLeft.Y; y >= topLeft.Y-size.Y; y-- {
+		for y := topLeft.Y; y <= topLeft.Y+size.Y; y++ {
 			tile := g.World.Tiles.Get(x, y)
 			//		g.Debug.Info("tile", "%d: %d, %d", tile, x, y)
 			solid := g.World.Tiles.TileData[tile].Solid
@@ -73,7 +73,7 @@ func (pm *PhysicsManager) UpdateEntity(e *Entity, g *Game) {
 				//			g.Debug.Info("solid", "%d, %d", x, y)
 				aabb := AABB{
 					Center: Vector2D{
-						X: float64(x) + 0.5, Y: float64(y) - 0.5,
+						X: float64(x) + 0.5, Y: float64(y) + 0.5,
 					},
 					Radius: Vector2D{X: 0.5, Y: 0.5},
 				}

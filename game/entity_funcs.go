@@ -97,7 +97,7 @@ func HumanBoundingBoxFunc(e *core.Entity, g *core.Game) core.AABB {
 	return core.AABB{
 		Center: core.Vector2D{
 			// TODO FIXME this was suppposed to be centered already...
-			X: e.Pos.X + 0.5, Y: e.Pos.Y - 0.75,
+			X: e.Pos.X + 0.5, Y: e.Pos.Y + 0.75,
 		},
 		Radius: core.Vector2D{
 			X: 0.375, Y: 0.25,
@@ -118,8 +118,8 @@ func HelperMakeNPCEntity(kind core.EntityKind, pos core.Vector2D) core.Entity {
 func HelperMakePlayer(kind core.EntityKind, speed float64) core.Entity {
 	return core.Entity{
 		Pos: core.Vector2D{
-			X: 0, // float64(em.counter),
-			Y: 0, // float64(em.counter),
+			X: core.WorldCenter, // float64(em.counter),
+			Y: core.WorldCenter, // float64(em.counter),
 		},
 		Kind:  kind,
 		State: core.EntityState{},

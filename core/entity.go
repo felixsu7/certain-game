@@ -83,9 +83,9 @@ func (e *Entity) Walk(direction GeneralDirection) {
 	case GeneralDirectionRight:
 		e.Push(e.Speed, 0)
 	case GeneralDirectionDown:
-		e.Push(0, -e.Speed)
-	case GeneralDirectionUp:
 		e.Push(0, e.Speed)
+	case GeneralDirectionUp:
+		e.Push(0, -e.Speed)
 	case GeneralDirectionNone:
 		e.Push(0, 0)
 	}

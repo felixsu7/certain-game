@@ -51,7 +51,7 @@ func (ms *MainScene) Update(g *core.Game, dt float64) {
 	player := g.World.Entities.Storage[ms.playerID]
 
 	if ms.cameraLock {
-		g.Graphics.PositionCamera(player.Pos.X+0.5, player.Pos.Y-0.5)
+		g.Graphics.PositionCamera(player.Pos.X+0.5, player.Pos.Y+0.5)
 	}
 
 	ms.exposeVariables(g)
@@ -68,7 +68,7 @@ func (ms *MainScene) exposeVariables(g *core.Game) {
 		&g.World.Tiles,
 		g.World.Entities.BoundingBox(player, g),
 	)
-	x, y := int(player.Pos.X), int(player.Pos.Y)
+	x, y := uint(player.Pos.X), uint(player.Pos.Y)
 	l, c := core.LocalAndChunkPos(x, y)
 
 	g.Debug.Expose("FPS", fmt.Sprintf("%.01f", ebiten.ActualFPS()))

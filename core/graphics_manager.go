@@ -27,22 +27,23 @@ func NewGraphicsManager() GraphicsManager {
 
 func (gm *GraphicsManager) Draw(screen, image *ebiten.Image, tileX, tileY float64) {
 	op := &ebiten.DrawImageOptions{}
-	op.GeoM.Scale(gm.CameraZoom, gm.CameraZoom)                            // size
-	op.GeoM.Translate(gm.WindowWidth/2, gm.WindowHeight/2)                 // center
-	op.GeoM.Translate(-gm.CameraX*gm.CameraZoom, gm.CameraY*gm.CameraZoom) // camera
-	op.GeoM.Translate(tileX*gm.CameraZoom, -tileY*gm.CameraZoom)           // position
+	op.GeoM.Scale(gm.CameraZoom, gm.CameraZoom)                             // size
+	op.GeoM.Translate(gm.WindowWidth/2, gm.WindowHeight/2)                  // center
+	op.GeoM.Translate(-gm.CameraX*gm.CameraZoom, -gm.CameraY*gm.CameraZoom) // camera
+	op.GeoM.Translate(tileX*gm.CameraZoom, tileY*gm.CameraZoom)             // position
 
 	screen.DrawImage(image, op)
 }
 
-func (gm *GraphicsManager) DrawUnanchored(screen, image *ebiten.Image, tileX, tileY float64) {
-	op := &ebiten.DrawImageOptions{}
-	op.GeoM.Scale(gm.CameraZoom, gm.CameraZoom)                            // size
-	op.GeoM.Translate(-gm.CameraX*gm.CameraZoom, gm.CameraY*gm.CameraZoom) // camera
-	op.GeoM.Translate(tileX*gm.CameraZoom, -tileY*gm.CameraZoom)           // position
-
-	screen.DrawImage(image, op)
-}
+//
+// func (gm *GraphicsManager) DrawUnanchored(screen, image *ebiten.Image, tileX, tileY float64) {
+// 	op := &ebiten.DrawImageOptions{}
+// 	op.GeoM.Scale(gm.CameraZoom, gm.CameraZoom)                           // size
+// 	op.GeoM.Translate(gm.CameraX*gm.CameraZoom, gm.CameraY*gm.CameraZoom) // camera
+// 	op.GeoM.Translate(tileX*gm.CameraZoom, tileY*gm.CameraZoom)           // position
+//
+// 	screen.DrawImage(image, op)
+// }
 
 func (gm *GraphicsManager) VisibleRegion() Matrix2x2 {
 	m := Matrix2x2{
@@ -95,6 +96,6 @@ func (gm *GraphicsManager) ZoomOut() {
 	gm.CameraZoom += 1.0
 }
 
-func (gm *GraphicsManager) ScreenToWorld(screenX, screenY int) (float64, float64) {
-	return (((float64(screenX) - gm.WindowWidth/2) / gm.CameraZoom) + gm.CameraX) / 16, (-((float64(screenY) - gm.WindowHeight/2) / gm.CameraZoom) + gm.CameraY) / 16
+func (gm *GraphicsManager) ScreenToWorld(screenX, screenY uint) (float64, float64) {
+	return (((float64(screenX) - gm.WindowWidth/2) / gm.CameraZoom) + gm.CameraX) / 16, (((float64(screenY) - gm.WindowHeight/2) / gm.CameraZoom) + gm.CameraY) / 16
 }

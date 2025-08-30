@@ -1,6 +1,8 @@
 package core
 
 import (
+	"log"
+
 	"github.com/hajimehoshi/ebiten/v2"
 )
 
@@ -61,13 +63,21 @@ func (gm *GraphicsManager) ScreenDraw(screen, image *ebiten.Image, tileX, tileY 
 // }
 
 func (gm *GraphicsManager) VisibleRegion() Matrix2x2 {
-	m := Matrix2x2{
-		X0: -(gm.WindowWidth/gm.CameraZoom/2 - gm.CameraX),
-		X1: (gm.WindowWidth/gm.CameraZoom/2 + gm.CameraX),
-		Y0: -(gm.WindowHeight/gm.CameraZoom/2 - gm.CameraY),
-		Y1: (gm.WindowHeight/gm.CameraZoom/2 + gm.CameraY),
-	}
+	X0 := -(gm.WindowWidth / gm.CameraZoom / 2)
+	X1 := (gm.WindowWidth / gm.CameraZoom / 2)
+	Y0 := -(gm.WindowHeight / gm.CameraZoom / 2)
+	Y1 := (gm.WindowHeight / gm.CameraZoom / 2)
 
+	iso0 := ScreenToWorld(Vector2D{X0, Y0})
+	iso1 := ScreenToWorld(Vector2D{X1, Y1})
+
+	m := Matrix2x2{
+		iso0.X + gm.CameraX,
+		iso1.X + gm.CameraX,
+		iso0.Y + gm.CameraY,
+		iso1.Y + gm.CameraY,
+	}
+	log.Println(m)
 	return m
 }
 

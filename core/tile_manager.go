@@ -145,7 +145,10 @@ func (tm *TileManager) DeallocateChunk(chunkPos ChunkPosition) {
 func (tm *TileManager) EnsureChunk(chunkPos ChunkPosition) {
 	_, ok := tm.chunkTextures[chunkPos]
 	if !ok {
-		tm.chunkTextures[chunkPos] = ebiten.NewImage(TileWidth*ChunkWidth, TileHeight*ChunkWidth+TileHeight)
+		tm.chunkTextures[chunkPos] = ebiten.NewImage(
+			TileWidth*ChunkWidth,
+			TileHeight*ChunkWidth+TileHeight,
+		)
 	}
 }
 
